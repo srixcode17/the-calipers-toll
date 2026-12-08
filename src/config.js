@@ -24,7 +24,10 @@ export const CONFIG = {
     MIN_GAP: 24,
     MAX_GAP: 220,
     INITIAL_GAP: 100,
-    KEYBOARD_SPEED: 140, // px/sec
+    KEYBOARD_SPEED: 155, // px/sec
+    FINE_TUNE_SCALE: 0.35,
+    WHEEL_STEP: 3,
+    JAW_ACCEL: 14,
     JAW_HEIGHT: 90,
     JAW_THICKNESS: 16
   },

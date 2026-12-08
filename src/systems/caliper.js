@@ -8,6 +8,7 @@ export class CaliperSystem {
     this.maxGap = CONFIG.CALIPER.MAX_GAP;
     this.jawGap = CONFIG.CALIPER.INITIAL_GAP;
     this.prevJawGap = this.jawGap;
+    this.jawVel = 0;
     this.dragging = false;
     this.dragSide = 1; // +1 right jaw, -1 left jaw
   }
@@ -15,6 +16,7 @@ export class CaliperSystem {
   reset(initialGap = CONFIG.CALIPER.INITIAL_GAP) {
     this.jawGap = initialGap;
     this.prevJawGap = initialGap;
+    this.jawVel = 0;
     this.dragging = false;
   }
 
@@ -53,14 +55,28 @@ export class CaliperSystem {
     if (this.dragging && input.mouse.down) {
       const rawHalf = (input.mouse.x - this.centerX) * this.dragSide;
       this.jawGap = this._clampGap(rawHalf * 2);
+      this.jawVel = 0;
     } else {
       // Keyboard adjustment only when not actively dragging to prevent input conflict
       const dir = input.getAxis
         ? input.getAxis("caliper_down", "caliper_up")
         : (input.isHeld("caliper_up") ? 1 : 0) - (input.isHeld("caliper_down") ? 1 : 0);
 
-      if (dir !== 0) {
-        this.jawGap = this._clampGap(this.jawGap + dir * CONFIG.CALIPER.KEYBOARD_SPEED * dt);
+      const fine = input.modifiers?.shift ? CONFIG.CALIPER.FINE_TUNE_SCALE : 1;
+      const targetVel = dir * CONFIG.CALIPER.KEYBOARD_SPEED * fine;
+      const blend = 1 - Math.exp(-CONFIG.CALIPER.JAW_ACCEL * dt);
+      this.jawVel += (targetVel - this.jawVel) * blend;
+      if (Math.abs(this.jawVel) < 0.1 && dir === 0) {
+        this.jawVel = 0;
+      }
+
+      if (this.jawVel !== 0) {
+        this.jawGap = this._clampGap(this.jawGap + this.jawVel * dt);
+      }
+
+      if (input.wheelDelta) {
+        const wheelDir = -Math.sign(input.wheelDelta);
+        this.jawGap = this._clampGap(this.jawGap + wheelDir * CONFIG.CALIPER.WHEEL_STEP * fine);
       }
     }
 

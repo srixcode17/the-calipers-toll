@@ -135,3 +135,28 @@ test("Game handles state transitions, pause, and restart reliably", () => {
   assert.equal(game.state, GAME_STATES.PLAYING);
   assert.equal(game.integrity, CONFIG.INTEGRITY.MAX);
 });
+
+test("CaliperSystem supports fine-tune Shift modifier and wheel nudge", () => {
+  const input = createMockInput();
+  input.modifiers = { shift: false };
+  input.wheelDelta = 0;
+  const caliper = new CaliperSystem();
+  const startGap = caliper.jawGap;
+
+  input.held.add("caliper_up");
+  caliper.update(1 / 60, input);
+  const normalStep = caliper.jawGap - startGap;
+
+  caliper.reset(startGap);
+  input.modifiers.shift = true;
+  caliper.update(1 / 60, input);
+  const fineStep = caliper.jawGap - startGap;
+  assert.ok(fineStep > 0 && fineStep < normalStep);
+
+  input.held.clear();
+  caliper.reset(startGap);
+  input.modifiers.shift = false;
+  input.wheelDelta = -100;
+  caliper.update(1 / 60, input);
+  assert.ok(caliper.jawGap > startGap);
+});
