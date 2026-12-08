@@ -92,3 +92,21 @@ test("BalanceSystem and RhythmSystem enforce Level 1 vs Level 2 behavior", () =>
   assert.equal(rhythm.active, true);
   assert.equal(rhythm.hazardArmed, true);
 });
+
+test("Caliper and Balance prevent simultaneous drag conflict", () => {
+  const input = createMockInput();
+  const caliper = new CaliperSystem();
+  const balance = new BalanceSystem();
+  balance.configure(LEVEL_1);
+
+  const handles = caliper.getJawHandles();
+  input.mouse.x = handles.right.x;
+  input.mouse.y = handles.right.y;
+  input.mouse.down = true;
+  input.mouse.justPressed = true;
+
+  caliper.update(1 / 60, input, { canDrag: !balance.dragging });
+  balance.update(1 / 60, input, { canDrag: !caliper.dragging });
+  assert.equal(caliper.dragging, true);
+  assert.equal(balance.dragging, false);
+});

@@ -35,19 +35,10 @@ export class CaliperSystem {
     };
   }
 
-  update(dt, input) {
-    // Keyboard adjustment: W/Up increases gap, S/Down decreases gap
-    let dir = 0;
-    if (input.isHeld("caliper_up")) dir += 1;
-    if (input.isHeld("caliper_down")) dir -= 1;
-
-    if (dir !== 0) {
-      this.jawGap = this._clampGap(this.jawGap + dir * CONFIG.CALIPER.KEYBOARD_SPEED * dt);
-    }
-
+  update(dt, input, { canDrag = true } = {}) {
     // Mouse drag on left or right jaw handle
     const handles = this.getJawHandles();
-    if (input.mouse.justPressed) {
+    if (canDrag && input.mouse.justPressed) {
       const distLeft = Math.hypot(input.mouse.x - handles.left.x, input.mouse.y - handles.left.y);
       const distRight = Math.hypot(input.mouse.x - handles.right.x, input.mouse.y - handles.right.y);
       if (distRight <= handles.right.radius + 8) {
@@ -62,6 +53,15 @@ export class CaliperSystem {
     if (this.dragging && input.mouse.down) {
       const rawHalf = (input.mouse.x - this.centerX) * this.dragSide;
       this.jawGap = this._clampGap(rawHalf * 2);
+    } else {
+      // Keyboard adjustment only when not actively dragging to prevent input conflict
+      const dir = input.getAxis
+        ? input.getAxis("caliper_down", "caliper_up")
+        : (input.isHeld("caliper_up") ? 1 : 0) - (input.isHeld("caliper_down") ? 1 : 0);
+
+      if (dir !== 0) {
+        this.jawGap = this._clampGap(this.jawGap + dir * CONFIG.CALIPER.KEYBOARD_SPEED * dt);
+      }
     }
 
     if (input.mouse.justReleased || !input.mouse.down) {

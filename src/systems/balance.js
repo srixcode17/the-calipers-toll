@@ -72,25 +72,16 @@ export class BalanceSystem {
     };
   }
 
-  update(dt, input) {
+  update(dt, input, { canDrag = true } = {}) {
     if (this.shattered) return;
 
     if (this.damageFlashTimer > 0) {
       this.damageFlashTimer = Math.max(0, this.damageFlashTimer - dt);
     }
 
-    // Keyboard beam tilt: A/Left tilts left (-), D/Right tilts right (+)
-    let tiltInput = 0;
-    if (input.isHeld("beam_left")) tiltInput -= 1;
-    if (input.isHeld("beam_right")) tiltInput += 1;
-
-    if (tiltInput !== 0) {
-      this.angularVelocity += tiltInput * CONFIG.BEAM.TILT_ACCEL * dt;
-    }
-
     // Mouse drag on beam handles or beam bar
     const handles = this.getHandlePositions();
-    if (input.mouse.justPressed) {
+    if (canDrag && input.mouse.justPressed) {
       const dLeft = Math.hypot(input.mouse.x - handles.left.x, input.mouse.y - handles.left.y);
       const dRight = Math.hypot(input.mouse.x - handles.right.x, input.mouse.y - handles.right.y);
       const nearBeamBand =
@@ -113,6 +104,15 @@ export class BalanceSystem {
       // Smoothly drive angular velocity toward target drag angle
       const angleError = targetAngle - this.angle;
       this.angularVelocity = angleError * 10;
+    } else {
+      // Keyboard beam tilt only when not actively dragging
+      const tiltInput = input.getAxis
+        ? input.getAxis("beam_left", "beam_right")
+        : (input.isHeld("beam_right") ? 1 : 0) - (input.isHeld("beam_left") ? 1 : 0);
+
+      if (tiltInput !== 0) {
+        this.angularVelocity += tiltInput * CONFIG.BEAM.TILT_ACCEL * dt;
+      }
     }
 
     if (input.mouse.justReleased || !input.mouse.down) {

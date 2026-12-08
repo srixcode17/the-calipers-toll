@@ -188,14 +188,14 @@ export class Game {
     }
 
     // Active gameplay simulation
-    this.caliper.update(dt, this.input);
+    this.caliper.update(dt, this.input, { canDrag: !this.balance.dragging });
     if (Math.abs(this.caliper.jawGap - this._lastTickGap) >= 6) {
       this._lastTickGap = this.caliper.jawGap;
       this.audio?.jawTick();
     }
 
     this.sorting.update(dt);
-    this.balance.update(dt, this.input);
+    this.balance.update(dt, this.input, { canDrag: !this.caliper.dragging });
     if (Math.abs(this.balance.angularVelocity) > 0.45) {
       this.audio?.beamCreak();
     }
