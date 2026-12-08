@@ -26,6 +26,16 @@ export function drawTopHud(ctx, game, alpha) {
   const ratio = Math.max(0, Math.min(1, game.integrity / CONFIG.INTEGRITY.MAX));
   ctx.fillStyle = ratio > 0.5 ? PALETTE.SUCCESS_GREEN : ratio > 0.25 ? PALETTE.SMOGGY_AMBER : PALETTE.DANGER_RED;
   ctx.fillRect(barX + 2, barY + 2, (barW - 4) * ratio, barH - 4);
+  // Quarter tick marks for colorblind-friendly threshold reading
+  ctx.strokeStyle = "rgba(13, 13, 15, 0.7)";
+  ctx.lineWidth = 1;
+  for (const frac of [0.25, 0.5, 0.75]) {
+    const tx = barX + barW * frac;
+    ctx.beginPath();
+    ctx.moveTo(tx, barY + 2);
+    ctx.lineTo(tx, barY + barH - 2);
+    ctx.stroke();
+  }
   ctx.strokeStyle = PALETTE.TARNISHED_BRASS;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(barX, barY, barW, barH);
@@ -189,6 +199,12 @@ export function drawReadoutPanel(ctx, game) {
   ctx.fillStyle = PALETTE.TARNISHED_BRASS;
   ctx.font = "bold 14px Courier New, monospace";
   ctx.fillText("VERNIER READOUT", panelX + 16, panelY + 26);
+  ctx.strokeStyle = "rgba(200, 150, 62, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(panelX + 16, panelY + 34);
+  ctx.lineTo(panelX + panelW - 16, panelY + 34);
+  ctx.stroke();
 
   ctx.fillStyle = PALETTE.CREAM_TEXT;
   ctx.font = "15px Courier New, monospace";
@@ -237,6 +253,12 @@ export function drawReadoutPanel(ctx, game) {
   ctx.fillStyle = PALETTE.SMOGGY_AMBER;
   ctx.font = "bold 14px Courier New, monospace";
   ctx.fillText("WORKSHOP BRIEF", tutX + 16, tutY + 26);
+  ctx.strokeStyle = "rgba(38, 70, 83, 0.7)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(tutX + 16, tutY + 34);
+  ctx.lineTo(tutX + tutW - 16, tutY + 34);
+  ctx.stroke();
 
   ctx.fillStyle = PALETTE.CREAM_TEXT;
   ctx.font = "12px Courier New, monospace";
@@ -263,11 +285,11 @@ export function drawBottomControlsBar(ctx, audio) {
   ctx.stroke();
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "#AEB7C4";
+  ctx.fillStyle = "#C0C8D4";
   ctx.font = "12px Courier New, monospace";
   ctx.fillText(
-    "W/S: Jaws  |  A/D: Beam  |  SPACE: Stabilize  |  Drag: Jaws/Beam  |  Click/1-3: Sort  |  R: Restart  |  ESC: Pause",
-    24,
+    "W/S (+Shift): Jaws | A/D: Beam | SPACE: Stabilize | Wheel/Drag: Adjust | 1-3/Click: Sort | R: Restart | ESC: Pause",
+    20,
     CONFIG.HEIGHT - 15
   );
 
