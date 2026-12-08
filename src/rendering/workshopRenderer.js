@@ -16,8 +16,16 @@ export function drawInspectionBay(ctx, game, alpha) {
     "rgba(24, 27, 34, 0.9)"
   );
 
+  // Subtle stage center crosshair & scale ticks
+  ctx.strokeStyle = "rgba(140, 152, 168, 0.22)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(INSPECTION_ZONE.X, top + 24);
+  ctx.lineTo(INSPECTION_ZONE.X, top + INSPECTION_ZONE.HEIGHT - 22);
+  ctx.stroke();
+
   ctx.fillStyle = "#8C98A8";
-  ctx.font = "12px Courier New, monospace";
+  ctx.font = "11px Courier New, monospace";
   ctx.textAlign = "center";
   ctx.fillText("INSPECTION STAGE", INSPECTION_ZONE.X, top + INSPECTION_ZONE.HEIGHT - 8);
 
@@ -25,24 +33,59 @@ export function drawInspectionBay(ctx, game, alpha) {
     const pos = part.getInterpolatedPos(alpha);
     const pw = part.targetWidth;
     const ph = part.height;
+    const px = pos.x - pw / 2;
+    const py = pos.y - ph / 2;
+
+    // Subtle drop shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.fillRect(px + 3, py + 4, pw, ph);
 
     ctx.fillStyle = part.color;
-    ctx.fillRect(pos.x - pw / 2, pos.y - ph / 2, pw, ph);
+    ctx.fillRect(px, py, pw, ph);
+
+    // Category-specific mechanical silhouette details
+    ctx.fillStyle = "rgba(13, 13, 15, 0.35)";
+    if (part.category === "wide" || part.category === "medium") {
+      // Gear / cog teeth notches along top and bottom
+      for (let tx = px + 8; tx < px + pw - 8; tx += 14) {
+        ctx.fillRect(tx, py, 6, 5);
+        ctx.fillRect(tx, py + ph - 5, 6, 5);
+      }
+    } else if (part.category === "heavy") {
+      // Flange corner bolts
+      for (const [bx, by] of [
+        [px + 8, py + 8],
+        [px + pw - 8, py + 8],
+        [px + 8, py + ph - 8],
+        [px + pw - 8, py + ph - 8]
+      ]) {
+        ctx.beginPath();
+        ctx.arc(bx, by, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Pin / reed machined groove lines
+      ctx.fillRect(px + 4, pos.y - 6, pw - 8, 2);
+      ctx.fillRect(px + 4, pos.y + 4, pw - 8, 2);
+    }
 
     ctx.strokeStyle = PALETTE.PITCH_BLACK;
     ctx.lineWidth = 3;
-    ctx.strokeRect(pos.x - pw / 2, pos.y - ph / 2, pw, ph);
+    ctx.strokeRect(px, py, pw, ph);
     ctx.strokeStyle = PALETTE.CREAM_TEXT;
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(pos.x - pw / 2 + 2, pos.y - ph / 2 + 2, pw - 4, ph - 4);
+    ctx.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
 
+    // Center datum notch
     ctx.fillStyle = PALETTE.PITCH_BLACK;
-    ctx.fillRect(pos.x - 2, pos.y - ph / 2 + 6, 4, ph - 12);
+    ctx.fillRect(pos.x - 2, py + 6, 4, ph - 12);
 
-    ctx.fillStyle = PALETTE.CREAM_TEXT;
-    ctx.font = "bold 13px Courier New, monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(part.categoryLabel.toUpperCase(), pos.x, top - 10);
+    if (part.state === "inspecting") {
+      ctx.fillStyle = PALETTE.CREAM_TEXT;
+      ctx.font = "bold 12px Courier New, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`${part.categoryLabel.toUpperCase()} (${part.targetWidth}px)`, INSPECTION_ZONE.X, top + 18);
+    }
   }
 }
 
