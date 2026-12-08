@@ -321,7 +321,7 @@ export function drawBalanceBeam(ctx, game, alpha) {
         : "#7BDFF2";
 
   // Danger or recovery aura around crystal
-  const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.012);
+  const pulse = 0.5 + 0.5 * Math.sin((game.collector?.time || 0) * 7.5);
   if (bal.inDanger || (bal.canBreak && bal.stability <= 45)) {
     ctx.fillStyle = bal.stability <= 30
       ? `rgba(217, 83, 79, ${0.18 + pulse * 0.22})`
