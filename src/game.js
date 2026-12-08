@@ -28,6 +28,7 @@ export class Game {
 
     this.state = GAME_STATES.MENU;
     this.integrity = CONFIG.INTEGRITY.MAX;
+    this.totalScore = 0;
     this.gameOverReason = "";
     this.parts = [];
     this.spawnTimer = 0;
@@ -68,6 +69,9 @@ export class Game {
   }
 
   enterLevelIntro(index) {
+    if (index === 0) {
+      this.totalScore = 0;
+    }
     this._resetLevelState(index);
     this.dialogue.trigger("level_intro", true);
     this.collector.react("idle", 1.0);
@@ -325,6 +329,7 @@ export class Game {
           this.effects?.triggerHitStop(CONFIG.FX.SORT_HIT_STOP);
 
           if (this.sorting.sortedCount >= this.level.quota) {
+            this.totalScore += this.sorting.score;
             this.dialogue.trigger("level_complete", true);
             this.collector.react("proud", 3.0);
             this.audio?.levelComplete();

@@ -32,16 +32,33 @@ export function drawTopHud(ctx, game, alpha) {
 
   ctx.textAlign = "center";
   ctx.fillStyle = PALETTE.TARNISHED_BRASS;
-  ctx.font = "bold 18px Courier New, monospace";
-  ctx.fillText(game.level.name.toUpperCase(), 640, 29);
+  ctx.font = "bold 17px Courier New, monospace";
+  ctx.fillText(game.level.name.toUpperCase(), 640, 24);
 
+  const liveScore = (game.totalScore || 0) + game.sorting.score;
   ctx.fillStyle = PALETTE.CREAM_TEXT;
-  ctx.font = "bold 16px Courier New, monospace";
+  ctx.font = "bold 14px Courier New, monospace";
   ctx.fillText(
-    `SORTED: ${game.sorting.sortedCount} / ${game.level.quota}   |   FAULTS: ${game.sorting.faultCount}`,
+    `SORTED: ${game.sorting.sortedCount}/${game.level.quota}  |  FAULTS: ${game.sorting.faultCount}  |  STREAK: ${game.sorting.streak}  |  SCORE: ${liveScore}`,
     640,
-    56
+    47
   );
+
+  // Segmented quota progress bar
+  const segCount = game.level.quota;
+  const progW = 360;
+  const progX = 640 - progW / 2;
+  const progY = 56;
+  const segGap = 3;
+  const segW = (progW - segGap * (segCount - 1)) / segCount;
+  for (let i = 0; i < segCount; i++) {
+    const filled = i < game.sorting.sortedCount;
+    ctx.fillStyle = filled ? PALETTE.SUCCESS_GREEN : "#1A1E26";
+    ctx.fillRect(progX + i * (segW + segGap), progY, segW, 10);
+    ctx.strokeStyle = filled ? "#7CE88C" : PALETTE.WARM_COPPER;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(progX + i * (segW + segGap), progY, segW, 10);
+  }
 
   drawRhythmHud(ctx, game, alpha);
 }

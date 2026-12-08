@@ -143,6 +143,7 @@ test("Game handles state transitions, pause, and restart reliably", () => {
   game.update(1 / 60);
   assert.equal(game.state, GAME_STATES.PLAYING);
   assert.equal(game.integrity, CONFIG.INTEGRITY.MAX);
+  assert.equal(game.totalScore, 0);
 });
 
 test("CaliperSystem supports fine-tune Shift modifier and wheel nudge", () => {
