@@ -73,14 +73,17 @@ export function drawRhythmHud(ctx, game, alpha) {
   const rhythm = game.rhythm;
   const phase = rhythm.getInterpolatedPhase(alpha);
   const inSafe = rhythm.isInSafeWindow();
+  const approaching = rhythm.isApproachingWindow();
 
   const border = !rhythm.active
     ? "#444A56"
     : inSafe
       ? PALETTE.SUCCESS_GREEN
-      : rhythm.hazardArmed
-        ? PALETTE.SMOGGY_AMBER
-        : PALETTE.WARM_COPPER;
+      : approaching
+        ? "#F4C95D"
+        : rhythm.hazardArmed
+          ? PALETTE.SMOGGY_AMBER
+          : PALETTE.WARM_COPPER;
 
   drawBrassPlate(ctx, boxX, boxY, boxW, boxH, border, "rgba(14, 16, 21, 0.95)");
 
@@ -94,9 +97,17 @@ export function drawRhythmHud(ctx, game, alpha) {
       ? PALETTE.SUCCESS_GREEN
       : inSafe
         ? PALETTE.SUCCESS_GREEN
-        : PALETTE.SMOGGY_AMBER;
+        : approaching
+          ? "#F4C95D"
+          : PALETTE.SMOGGY_AMBER;
     ctx.fillText(
-      rhythm.stabilized ? "DAMPENER: STABILIZED" : inSafe ? "PRESS [SPACE] NOW!" : "OFF-BEAT HAZARD ARMED",
+      rhythm.stabilized
+        ? "DAMPENER: STABILIZED"
+        : inSafe
+          ? "PRESS [SPACE] NOW!"
+          : approaching
+            ? "GET READY... [SPACE]"
+            : "OFF-BEAT HAZARD ARMED",
       boxX + 12,
       boxY + 21
     );
@@ -140,6 +151,14 @@ export function drawRhythmHud(ctx, game, alpha) {
   ctx.beginPath();
   ctx.arc(bobX, bobY, 7, 0, Math.PI * 2);
   ctx.fill();
+
+  if (rhythm.stabilizePulse > 0.05) {
+    ctx.strokeStyle = `rgba(88, 179, 104, ${rhythm.stabilizePulse})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(bobX, bobY, 7 + (1 - rhythm.stabilizePulse) * 12, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   if (rhythm.feedback) {
     ctx.textAlign = "right";

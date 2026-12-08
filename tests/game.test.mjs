@@ -208,3 +208,24 @@ test("BalanceSystem couples crystal offset torque and preserves Level 1 non-brea
   for (let i = 0; i < 30; i++) balL2.update(1 / 60, input);
   assert.equal(balL2.shattered, true);
 });
+
+test("RhythmSystem stabilizes in safe window and ignores Level 1", () => {
+  const input = createMockInput();
+  const balance = new BalanceSystem();
+  balance.configure(LEVEL_2);
+
+  const r1 = new RhythmSystem();
+  r1.configure(false);
+  input.justPressed.add("stabilize");
+  const out1 = r1.update(1 / 60, input, balance);
+  assert.equal(out1.stabilized, false);
+  assert.equal(out1.mistimed, false);
+
+  const r2 = new RhythmSystem();
+  r2.configure(true);
+  r2.phase = CONFIG.RHYTHM.STRIKE_PHASE;
+  input.justPressed.add("stabilize");
+  const out2 = r2.update(1 / 60, input, balance);
+  assert.equal(out2.stabilized, true);
+  assert.ok(r2.stabilizePulse > 0);
+});

@@ -14,6 +14,7 @@ export class RhythmSystem {
     this.strikeDirection = 1;
 
     this.malletPulse = 0; // 0..1 visual strike animation
+    this.stabilizePulse = 0; // 0..1 visual stabilize ring animation
     this.feedback = null; // { ok, text, timer }
   }
 
@@ -27,6 +28,7 @@ export class RhythmSystem {
     this.stabilized = false;
     this.strikeDirection = 1;
     this.malletPulse = 0;
+    this.stabilizePulse = 0;
     this.feedback = null;
   }
 
@@ -40,6 +42,12 @@ export class RhythmSystem {
     return dist <= CONFIG.RHYTHM.WINDOW_HALF_WIDTH;
   }
 
+  isApproachingWindow() {
+    if (!this.active || !this.hazardArmed || this.stabilized) return false;
+    const winStart = CONFIG.RHYTHM.STRIKE_PHASE - CONFIG.RHYTHM.WINDOW_HALF_WIDTH;
+    return this.phase >= winStart - 0.14 && this.phase < winStart;
+  }
+
   update(dt, input, balanceSystem) {
     if (this.feedback) {
       this.feedback.timer -= dt;
@@ -50,6 +58,9 @@ export class RhythmSystem {
 
     if (this.malletPulse > 0) {
       this.malletPulse = Math.max(0, this.malletPulse - dt * 3.2);
+    }
+    if (this.stabilizePulse > 0) {
+      this.stabilizePulse = Math.max(0, this.stabilizePulse - dt * 2.8);
     }
 
     const prev = this.phase;
@@ -73,7 +84,10 @@ export class RhythmSystem {
     if (input.wasJustPressed("stabilize")) {
       if (this.hazardArmed && !this.stabilized && this.isInSafeWindow()) {
         this.stabilized = true;
-        this.feedback = { ok: true, text: "STABILIZED!", timer: CONFIG.RHYTHM.FEEDBACK_DURATION };
+        this.stabilizePulse = 1.0;
+        const dist = Math.abs(this.phase - CONFIG.RHYTHM.STRIKE_PHASE);
+        const label = dist <= 0.055 ? "PERFECT DAMPEN!" : "STABILIZED!";
+        this.feedback = { ok: true, text: label, timer: CONFIG.RHYTHM.FEEDBACK_DURATION };
         result.stabilized = true;
       } else {
         // Mistimed Space press penalty
