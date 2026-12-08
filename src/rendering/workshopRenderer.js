@@ -1,0 +1,261 @@
+import { CONFIG } from "../config.js";
+import { drawBrassPlate } from "./drawUtils.js";
+
+export function drawInspectionBay(ctx, game, alpha) {
+  const { INSPECTION_ZONE, PALETTE } = CONFIG;
+  const left = INSPECTION_ZONE.X - INSPECTION_ZONE.WIDTH / 2;
+  const top = INSPECTION_ZONE.Y - INSPECTION_ZONE.HEIGHT / 2;
+
+  drawBrassPlate(
+    ctx,
+    left,
+    top,
+    INSPECTION_ZONE.WIDTH,
+    INSPECTION_ZONE.HEIGHT,
+    PALETTE.DUSTY_TEAL,
+    "rgba(24, 27, 34, 0.9)"
+  );
+
+  ctx.fillStyle = "#8C98A8";
+  ctx.font = "12px Courier New, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("INSPECTION STAGE", INSPECTION_ZONE.X, top + INSPECTION_ZONE.HEIGHT - 8);
+
+  for (const part of game.parts) {
+    const pos = part.getInterpolatedPos(alpha);
+    const pw = part.targetWidth;
+    const ph = part.height;
+
+    ctx.fillStyle = part.color;
+    ctx.fillRect(pos.x - pw / 2, pos.y - ph / 2, pw, ph);
+
+    ctx.strokeStyle = PALETTE.PITCH_BLACK;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(pos.x - pw / 2, pos.y - ph / 2, pw, ph);
+    ctx.strokeStyle = PALETTE.CREAM_TEXT;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pos.x - pw / 2 + 2, pos.y - ph / 2 + 2, pw - 4, ph - 4);
+
+    ctx.fillStyle = PALETTE.PITCH_BLACK;
+    ctx.fillRect(pos.x - 2, pos.y - ph / 2 + 6, 4, ph - 12);
+
+    ctx.fillStyle = PALETTE.CREAM_TEXT;
+    ctx.font = "bold 13px Courier New, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(part.categoryLabel.toUpperCase(), pos.x, top - 10);
+  }
+}
+
+export function drawCaliper(ctx, game, alpha) {
+  const { CALIPER, PALETTE } = CONFIG;
+  const gap = game.caliper.getInterpolatedGap(alpha);
+  const half = gap / 2;
+  const cx = CALIPER.CENTER_X;
+  const y = CALIPER.Y;
+
+  ctx.fillStyle = "#2A2520";
+  ctx.fillRect(cx - 160, y - 42, 320, 16);
+  ctx.strokeStyle = PALETTE.PITCH_BLACK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(cx - 160, y - 42, 320, 16);
+  ctx.strokeStyle = PALETTE.TARNISHED_BRASS;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(cx - 160, y - 42, 320, 16);
+
+  ctx.strokeStyle = "#8F774B";
+  ctx.lineWidth = 1;
+  for (let dx = -140; dx <= 140; dx += 10) {
+    const tickH = dx % 50 === 0 ? 9 : 5;
+    ctx.beginPath();
+    ctx.moveTo(cx + dx, y - 26);
+    ctx.lineTo(cx + dx, y - 26 - tickH);
+    ctx.stroke();
+  }
+
+  const nodes = game.level.caliperNodes;
+  for (let i = 0; i < nodes; i++) {
+    const nx = cx - 45 + (nodes === 1 ? 45 : (i / (nodes - 1)) * 90);
+    ctx.fillStyle = PALETTE.SMOGGY_AMBER;
+    ctx.beginPath();
+    ctx.arc(nx, y - 34, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const evalResult = game.currentEvaluation;
+  const jawColor = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.TARNISHED_BRASS;
+
+  const leftJawX = cx - half - CALIPER.JAW_THICKNESS;
+  ctx.fillStyle = jawColor;
+  ctx.fillRect(leftJawX, y - 26, CALIPER.JAW_THICKNESS, CALIPER.JAW_HEIGHT);
+  ctx.strokeStyle = PALETTE.PITCH_BLACK;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(leftJawX, y - 26, CALIPER.JAW_THICKNESS, CALIPER.JAW_HEIGHT);
+
+  const rightJawX = cx + half;
+  ctx.fillStyle = jawColor;
+  ctx.fillRect(rightJawX, y - 26, CALIPER.JAW_THICKNESS, CALIPER.JAW_HEIGHT);
+  ctx.strokeRect(rightJawX, y - 26, CALIPER.JAW_THICKNESS, CALIPER.JAW_HEIGHT);
+
+  ctx.strokeStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.SMOGGY_AMBER;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(cx - half, y + 64);
+  ctx.lineTo(cx + half, y + 64);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const handles = game.caliper.getJawHandles();
+  for (const h of [handles.left, handles.right]) {
+    ctx.fillStyle = game.caliper.dragging ? PALETTE.CREAM_TEXT : PALETTE.WARM_COPPER;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.TARNISHED_BRASS;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+export function drawSortingChutes(ctx, game) {
+  const { PALETTE } = CONFIG;
+  const mx = game.input.mouse.x;
+  const my = game.input.mouse.y;
+
+  for (const chute of game.sorting.chutes) {
+    const left = chute.x - chute.width / 2;
+    const top = chute.y - chute.height / 2;
+    const hovered = mx >= left && mx <= left + chute.width && my >= top && my <= top + chute.height;
+
+    let bg = hovered ? "rgba(38, 44, 56, 0.95)" : "rgba(22, 25, 32, 0.92)";
+    let border = hovered ? PALETTE.CREAM_TEXT : chute.color;
+
+    if (chute.flashTimer > 0) {
+      bg = chute.flashOk ? "rgba(30, 58, 42, 0.96)" : "rgba(63, 30, 34, 0.96)";
+      border = chute.flashOk ? PALETTE.SUCCESS_GREEN : PALETTE.DANGER_RED;
+    }
+
+    drawBrassPlate(ctx, left, top, chute.width, chute.height, border, bg);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = PALETTE.CREAM_TEXT;
+    ctx.font = "bold 14px Courier New, monospace";
+    ctx.fillText(`[${chute.hotkey}] ${chute.label}`, chute.x, chute.y - 6);
+
+    ctx.fillStyle = "#AEB7C4";
+    ctx.font = "12px Courier New, monospace";
+    ctx.fillText(chute.rangeText, chute.x, chute.y + 16);
+  }
+
+  if (game.sorting.lastFeedback) {
+    const fb = game.sorting.lastFeedback;
+    ctx.textAlign = "center";
+    ctx.font = "bold 15px Courier New, monospace";
+    ctx.fillStyle = fb.ok ? PALETTE.SUCCESS_GREEN : PALETTE.DANGER_RED;
+    ctx.fillText(fb.message, 640, 486);
+  }
+}
+
+export function drawBalanceBeam(ctx, game, alpha) {
+  const { BEAM, PALETTE } = CONFIG;
+  const bal = game.balance;
+  const interp = bal.getInterpolatedState(alpha);
+
+  const cx = BEAM.CENTER_X;
+  const cy = BEAM.CENTER_Y;
+  const half = BEAM.HALF_LENGTH;
+
+  ctx.fillStyle = "#2A241E";
+  ctx.beginPath();
+  ctx.moveTo(cx - 28, cy + 44);
+  ctx.lineTo(cx + 28, cy + 44);
+  ctx.lineTo(cx, cy + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.WARM_COPPER;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(interp.angle);
+
+  ctx.fillStyle = bal.damageFlashTimer > 0 ? "#4D2222" : "#2D2926";
+  ctx.fillRect(-half, -10, half * 2, 20);
+  ctx.strokeStyle = PALETTE.PITCH_BLACK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-half, -10, half * 2, 20);
+  ctx.strokeStyle = PALETTE.TARNISHED_BRASS;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-half, -10, half * 2, 20);
+
+  ctx.fillStyle = bal.inDanger ? "rgba(217, 83, 79, 0.28)" : "rgba(88, 179, 104, 0.32)";
+  ctx.fillRect(-BEAM.SAFE_ZONE_RADIUS, -12, BEAM.SAFE_ZONE_RADIUS * 2, 24);
+  ctx.strokeStyle = bal.inDanger ? PALETTE.DANGER_RED : PALETTE.SUCCESS_GREEN;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-BEAM.SAFE_ZONE_RADIUS, -12, BEAM.SAFE_ZONE_RADIUS * 2, 24);
+
+  for (const hx of [-half, half]) {
+    ctx.fillStyle = bal.dragging ? PALETTE.CREAM_TEXT : PALETTE.WARM_COPPER;
+    ctx.beginPath();
+    ctx.arc(hx, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.TARNISHED_BRASS;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  const crystalX = interp.crystalPos;
+  const crystalY = -28;
+  const crystalColor =
+    bal.stability <= 30
+      ? PALETTE.DANGER_RED
+      : bal.inDanger
+        ? PALETTE.SMOGGY_AMBER
+        : "#7BDFF2";
+
+  ctx.fillStyle = crystalColor;
+  ctx.beginPath();
+  ctx.moveTo(crystalX, crystalY - 18);
+  ctx.lineTo(crystalX + 14, crystalY);
+  ctx.lineTo(crystalX + 9, crystalY + 18);
+  ctx.lineTo(crystalX - 9, crystalY + 18);
+  ctx.lineTo(crystalX - 14, crystalY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.PITCH_BLACK;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  if (bal.stability < 65) {
+    ctx.strokeStyle = PALETTE.PITCH_BLACK;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(crystalX - 4, crystalY - 8);
+    ctx.lineTo(crystalX + 2, crystalY + 2);
+    ctx.lineTo(crystalX - 3, crystalY + 12);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  const stabBarX = cx - 120;
+  const stabBarY = cy + 50;
+  const stabBarW = 240;
+  const stabBarH = 14;
+
+  ctx.fillStyle = "#0B0C0F";
+  ctx.fillRect(stabBarX, stabBarY, stabBarW, stabBarH);
+  const sRatio = Math.max(0, Math.min(1, bal.stability / 100));
+  ctx.fillStyle = sRatio > 0.55 ? "#7BDFF2" : sRatio > 0.3 ? PALETTE.SMOGGY_AMBER : PALETTE.DANGER_RED;
+  ctx.fillRect(stabBarX + 2, stabBarY + 2, (stabBarW - 4) * sRatio, stabBarH - 4);
+  ctx.strokeStyle = PALETTE.DUSTY_TEAL;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(stabBarX, stabBarY, stabBarW, stabBarH);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = bal.inDanger ? PALETTE.DANGER_RED : PALETTE.CREAM_TEXT;
+  ctx.font = "bold 12px Courier New, monospace";
+  const modeTag = bal.canBreak ? "" : " (DEMO)";
+  ctx.fillText(`CRYSTAL STABILITY${modeTag}: ${Math.round(bal.stability)}%`, stabBarX + stabBarW + 12, stabBarY + 11);
+}

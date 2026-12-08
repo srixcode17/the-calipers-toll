@@ -1,0 +1,94 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CONFIG, GAME_STATES } from "../src/config.js";
+import { Game } from "../src/game.js";
+import { CaliperSystem } from "../src/systems/caliper.js";
+import { SortingSystem } from "../src/systems/sorting.js";
+import { BalanceSystem } from "../src/systems/balance.js";
+import { RhythmSystem } from "../src/systems/rhythm.js";
+import { LEVEL_1 } from "../src/levels/level1.js";
+import { LEVEL_2 } from "../src/levels/level2.js";
+
+function createMockInput() {
+  return {
+    held: new Set(),
+    justPressed: new Set(),
+    mouse: { x: 0, y: 0, down: false, justPressed: false, justReleased: false },
+    isHeld(action) {
+      return this.held.has(action);
+    },
+    wasJustPressed(action) {
+      return this.justPressed.has(action);
+    },
+    endTick() {
+      this.justPressed.clear();
+      this.mouse.justPressed = false;
+      this.mouse.justReleased = false;
+    }
+  };
+}
+
+test("Game initializes in MENU state on Level 1", () => {
+  const input = createMockInput();
+  const game = new Game(input);
+  assert.equal(game.state, GAME_STATES.MENU);
+  assert.equal(game.level.id, 1);
+  assert.equal(game.integrity, CONFIG.INTEGRITY.MAX);
+});
+
+test("Level 1 and Level 2 preserve distinct hazard and tolerance configurations", () => {
+  assert.equal(LEVEL_1.activeDampeners, false);
+  assert.equal(LEVEL_1.crystalCanBreak, false);
+  assert.equal(LEVEL_1.tolerance, 8);
+
+  assert.equal(LEVEL_2.activeDampeners, true);
+  assert.equal(LEVEL_2.crystalCanBreak, true);
+  assert.equal(LEVEL_2.tolerance, 4);
+});
+
+test("CaliperSystem evaluates part tolerance accurately", () => {
+  const caliper = new CaliperSystem();
+  caliper.jawGap = 62;
+  const evalOk = caliper.evaluatePart({ targetWidth: 60, tolerance: 4 });
+  assert.equal(evalOk.inTolerance, true);
+  assert.equal(evalOk.delta, 2);
+
+  caliper.jawGap = 70;
+  const evalFail = caliper.evaluatePart({ targetWidth: 60, tolerance: 4 });
+  assert.equal(evalFail.inTolerance, false);
+});
+
+test("SortingSystem validates both measurement and category", () => {
+  const sorting = new SortingSystem();
+  sorting.configure(LEVEL_1.categories);
+  const part = {
+    state: "inspecting",
+    category: "narrow",
+    categoryLabel: "Narrow Pin",
+    targetWidth: 60,
+    tolerance: 8,
+    sendToChute() {}
+  };
+
+  const wrongChute = sorting.attemptSort(part, { inTolerance: true, measured: 60 }, sorting.getChuteByIndex(1));
+  assert.equal(wrongChute.success, false);
+  assert.equal(sorting.faultCount, 1);
+
+  const rightChute = sorting.attemptSort(part, { inTolerance: true, measured: 60 }, sorting.getChuteByIndex(0));
+  assert.equal(rightChute.success, true);
+  assert.equal(sorting.sortedCount, 1);
+});
+
+test("BalanceSystem and RhythmSystem enforce Level 1 vs Level 2 behavior", () => {
+  const balance = new BalanceSystem();
+  balance.configure(LEVEL_1);
+  assert.equal(balance.canBreak, false);
+
+  const rhythm = new RhythmSystem();
+  rhythm.configure(LEVEL_1.activeDampeners);
+  assert.equal(rhythm.active, false);
+
+  rhythm.configure(LEVEL_2.activeDampeners);
+  assert.equal(rhythm.active, true);
+  assert.equal(rhythm.hazardArmed, true);
+});
