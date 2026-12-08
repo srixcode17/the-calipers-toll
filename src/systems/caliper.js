@@ -86,29 +86,39 @@ export class CaliperSystem {
   }
 
   evaluatePart(part) {
+    const measured = Math.round(this.jawGap * 10) / 10;
     if (!part) {
       return {
-        measured: Math.round(this.jawGap),
+        measured,
         target: null,
         tolerance: null,
         delta: null,
+        signedDelta: null,
+        proximity: 0,
         accuracy: 0,
-        inTolerance: false
+        inTolerance: false,
+        isExact: false
       };
     }
 
-    const delta = Math.abs(this.jawGap - part.targetWidth);
+    const rawSigned = this.jawGap - part.targetWidth;
+    const delta = Math.abs(rawSigned);
     const inTolerance = delta <= part.tolerance;
+    const isExact = delta <= 1.0;
     const maxScale = Math.max(part.tolerance * 3, 24);
     const accuracy = Math.max(0, Math.round((1 - delta / maxScale) * 100));
+    const proximity = Math.max(0, Math.min(1, 1 - delta / Math.max(1, part.tolerance * 2)));
 
     return {
-      measured: Math.round(this.jawGap),
+      measured,
       target: part.targetWidth,
       tolerance: part.tolerance,
       delta: Math.round(delta * 10) / 10,
+      signedDelta: Math.round(rawSigned * 10) / 10,
+      proximity,
       accuracy,
-      inTolerance
+      inTolerance,
+      isExact
     };
   }
 

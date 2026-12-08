@@ -52,6 +52,12 @@ test("CaliperSystem evaluates part tolerance accurately", () => {
   const evalOk = caliper.evaluatePart({ targetWidth: 60, tolerance: 4 });
   assert.equal(evalOk.inTolerance, true);
   assert.equal(evalOk.delta, 2);
+  assert.equal(evalOk.signedDelta, 2);
+  assert.equal(evalOk.isExact, false);
+
+  caliper.jawGap = 60.5;
+  const evalExact = caliper.evaluatePart({ targetWidth: 60, tolerance: 4 });
+  assert.equal(evalExact.isExact, true);
 
   caliper.jawGap = 70;
   const evalFail = caliper.evaluatePart({ targetWidth: 60, tolerance: 4 });

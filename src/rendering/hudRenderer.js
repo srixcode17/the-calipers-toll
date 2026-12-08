@@ -156,17 +156,20 @@ export function drawReadoutPanel(ctx, game) {
 
   ctx.fillStyle = PALETTE.CREAM_TEXT;
   ctx.font = "15px Courier New, monospace";
-  ctx.fillText(`Measured Jaw : ${evalResult.measured} px`, panelX + 16, panelY + 58);
+  ctx.fillText(`Measured Jaw : ${evalResult.measured.toFixed(1)} px`, panelX + 16, panelY + 56);
 
   if (evalResult.target !== null) {
-    ctx.fillText(`Target Width : ${evalResult.target} px`, panelX + 16, panelY + 86);
-    ctx.fillText(`Tolerance    : ±${evalResult.tolerance} px`, panelX + 16, panelY + 114);
-    ctx.fillText(`Accuracy     : ${evalResult.accuracy}%`, panelX + 16, panelY + 142);
+    const sign = evalResult.signedDelta > 0 ? "+" : "";
+    const deltaText = evalResult.isExact ? "EXACT" : `${sign}${evalResult.signedDelta.toFixed(1)} px`;
+    ctx.fillText(`Target Width : ${evalResult.target} ±${evalResult.tolerance} px`, panelX + 16, panelY + 84);
+    ctx.fillText(`Jaw Offset   : ${deltaText}`, panelX + 16, panelY + 112);
+    ctx.fillText(`Accuracy     : ${evalResult.accuracy}%`, panelX + 16, panelY + 140);
 
     ctx.fillStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.SMOGGY_AMBER;
     ctx.font = "bold 15px Courier New, monospace";
+    const hint = evalResult.signedDelta < 0 ? "WIDEN (W)" : "NARROW (S)";
     ctx.fillText(
-      evalResult.inTolerance ? "STATUS: IN TOLERANCE [SORT NOW]" : "STATUS: ADJUST JAWS (W/S)",
+      evalResult.inTolerance ? "STATUS: IN TOLERANCE [SORT NOW]" : `STATUS: ${hint}`,
       panelX + 16,
       panelY + 174
     );
