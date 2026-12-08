@@ -204,30 +204,45 @@ export function drawSortingChutes(ctx, game) {
   const { PALETTE } = CONFIG;
   const mx = game.input.mouse.x;
   const my = game.input.mouse.y;
+  const activePart = game.getActivePart();
+  const readyToSort = Boolean(activePart && game.currentEvaluation?.inTolerance);
 
   for (const chute of game.sorting.chutes) {
     const left = chute.x - chute.width / 2;
     const top = chute.y - chute.height / 2;
     const hovered = mx >= left && mx <= left + chute.width && my >= top && my <= top + chute.height;
+    const isTargetMatch = readyToSort && activePart.category === chute.id;
 
-    let bg = hovered ? "rgba(38, 44, 56, 0.95)" : "rgba(22, 25, 32, 0.92)";
-    let border = hovered ? PALETTE.CREAM_TEXT : chute.color;
+    let bg = hovered ? "rgba(42, 49, 62, 0.96)" : "rgba(22, 25, 32, 0.92)";
+    let border = hovered ? PALETTE.CREAM_TEXT : isTargetMatch ? PALETTE.SUCCESS_GREEN : chute.color;
 
     if (chute.flashTimer > 0) {
       bg = chute.flashOk ? "rgba(30, 58, 42, 0.96)" : "rgba(63, 30, 34, 0.96)";
       border = chute.flashOk ? PALETTE.SUCCESS_GREEN : PALETTE.DANGER_RED;
     }
 
-    drawBrassPlate(ctx, left, top, chute.width, chute.height, border, bg);
+    const yOffset = hovered ? -2 : 0;
+    drawBrassPlate(ctx, left, top + yOffset, chute.width, chute.height, border, bg);
+
+    // Tactile hotkey keycap
+    ctx.fillStyle = isTargetMatch ? PALETTE.SUCCESS_GREEN : PALETTE.WARM_COPPER;
+    ctx.fillRect(left + 10, top + yOffset + 11, 22, 20);
+    ctx.strokeStyle = PALETTE.PITCH_BLACK;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(left + 10, top + yOffset + 11, 22, 20);
+    ctx.textAlign = "center";
+    ctx.fillStyle = PALETTE.PITCH_BLACK;
+    ctx.font = "bold 12px Courier New, monospace";
+    ctx.fillText(chute.hotkey, left + 21, top + yOffset + 25);
 
     ctx.textAlign = "center";
     ctx.fillStyle = PALETTE.CREAM_TEXT;
-    ctx.font = "bold 14px Courier New, monospace";
-    ctx.fillText(`[${chute.hotkey}] ${chute.label}`, chute.x, chute.y - 6);
+    ctx.font = "bold 13px Courier New, monospace";
+    ctx.fillText(chute.label, chute.x + 12, chute.y + yOffset - 6);
 
-    ctx.fillStyle = "#AEB7C4";
+    ctx.fillStyle = isTargetMatch ? "#A8E6B3" : "#AEB7C4";
     ctx.font = "12px Courier New, monospace";
-    ctx.fillText(chute.rangeText, chute.x, chute.y + 16);
+    ctx.fillText(chute.rangeText, chute.x, chute.y + yOffset + 17);
   }
 
   if (game.sorting.lastFeedback) {
