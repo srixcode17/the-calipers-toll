@@ -5,12 +5,22 @@ export class SortingSystem {
     this.chutes = [];
     this.sortedCount = 0;
     this.faultCount = 0;
-    this.lastFeedback = null; // { ok, message, timer, chuteId }
+    this.streak = 0;
+    this.bestStreak = 0;
+    this.exactCount = 0;
+    this.score = 0;
+    this.accuracySum = 0;
+    this.lastFeedback = null; // { ok, measurementOk, categoryOk, message, timer, chuteId }
   }
 
   configure(categories) {
     this.sortedCount = 0;
     this.faultCount = 0;
+    this.streak = 0;
+    this.bestStreak = 0;
+    this.exactCount = 0;
+    this.score = 0;
+    this.accuracySum = 0;
     this.lastFeedback = null;
 
     const count = categories.length;
@@ -64,21 +74,41 @@ export class SortingSystem {
     return this.chutes[index] || null;
   }
 
+  getAverageAccuracy() {
+    if (this.sortedCount === 0) return 100;
+    return Math.round(this.accuracySum / this.sortedCount);
+  }
+
   attemptSort(part, evaluation, chute) {
-    if (!part || part.state !== "inspecting" || !chute) {
+    if (!part || part.state !== "inspecting" || !chute || !evaluation) {
       return null;
     }
 
-    const measurementOk = evaluation.inTolerance;
+    const measurementOk = Boolean(evaluation.inTolerance);
     const categoryOk = part.category === chute.id;
     const success = measurementOk && categoryOk;
 
+    let pointsEarned = 0;
     let reason = "";
     if (success) {
       this.sortedCount += 1;
-      reason = `Sorted ${part.categoryLabel} (${evaluation.measured}px)`;
+      this.streak += 1;
+      this.bestStreak = Math.max(this.bestStreak, this.streak);
+      const acc = evaluation.accuracy ?? 100;
+      this.accuracySum += acc;
+      if (evaluation.isExact) {
+        this.exactCount += 1;
+      }
+      pointsEarned =
+        CONFIG.SCORING.BASE_SORT_POINTS +
+        Math.round(acc * CONFIG.SCORING.ACCURACY_WEIGHT) +
+        (this.streak - 1) * CONFIG.SCORING.STREAK_BONUS +
+        (evaluation.isExact ? CONFIG.SCORING.EXACT_BONUS : 0);
+      this.score += pointsEarned;
+      reason = `Sorted ${part.categoryLabel} (+${pointsEarned} pts)`;
     } else {
       this.faultCount += 1;
+      this.streak = 0;
       if (!measurementOk && !categoryOk) {
         reason = `Wrong measurement & chute! (${evaluation.measured}px vs ${part.targetWidth}±${part.tolerance}px)`;
       } else if (!measurementOk) {
@@ -105,6 +135,7 @@ export class SortingSystem {
       success,
       measurementOk,
       categoryOk,
+      pointsEarned,
       reason,
       chute
     };

@@ -80,9 +80,12 @@ test("SortingSystem validates both measurement and category", () => {
   assert.equal(wrongChute.success, false);
   assert.equal(sorting.faultCount, 1);
 
-  const rightChute = sorting.attemptSort(part, { inTolerance: true, measured: 60 }, sorting.getChuteByIndex(0));
+  const rightChute = sorting.attemptSort(part, { inTolerance: true, measured: 60, accuracy: 100, isExact: true }, sorting.getChuteByIndex(0));
   assert.equal(rightChute.success, true);
   assert.equal(sorting.sortedCount, 1);
+  assert.equal(sorting.streak, 1);
+  assert.equal(sorting.exactCount, 1);
+  assert.ok(sorting.score > 0);
 });
 
 test("BalanceSystem and RhythmSystem enforce Level 1 vs Level 2 behavior", () => {
