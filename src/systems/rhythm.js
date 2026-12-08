@@ -6,7 +6,7 @@ export class RhythmSystem {
     this.phase = 0; // 0..1 per cycle
     this.prevPhase = 0;
     this.cycleCount = 0;
-    this.cycleDuration = 1.6; // seconds per cycle
+    this.cycleDuration = CONFIG.RHYTHM.CYCLE_DURATION; // seconds per cycle
 
     this.hazardArmed = false;
     this.strikeFired = false;
@@ -60,8 +60,8 @@ export class RhythmSystem {
       this.cycleCount += 1;
       this.strikeFired = false;
       this.stabilized = false;
-      // Arm off-beat dampener every 2nd cycle so player has breathing room to measure & sort
-      this.hazardArmed = this.active && this.cycleCount % 2 === 0;
+      // Arm off-beat dampener every Nth cycle so player has breathing room to measure & sort
+      this.hazardArmed = this.active && this.cycleCount % CONFIG.RHYTHM.ARM_INTERVAL_CYCLES === 0;
       this.strikeDirection = this.cycleCount % 4 === 0 ? 1 : -1;
     }
 
@@ -73,13 +73,13 @@ export class RhythmSystem {
     if (input.wasJustPressed("stabilize")) {
       if (this.hazardArmed && !this.stabilized && this.isInSafeWindow()) {
         this.stabilized = true;
-        this.feedback = { ok: true, text: "STABILIZED!", timer: 1.0 };
+        this.feedback = { ok: true, text: "STABILIZED!", timer: CONFIG.RHYTHM.FEEDBACK_DURATION };
         result.stabilized = true;
       } else {
         // Mistimed Space press penalty
         const dir = this.phase < 0.5 ? -1 : 1;
         balanceSystem.applyDisturbance(dir * CONFIG.RHYTHM.MISTIME_IMPULSE);
-        this.feedback = { ok: false, text: "MISTIMED!", timer: 1.0 };
+        this.feedback = { ok: false, text: "MISTIMED!", timer: CONFIG.RHYTHM.FEEDBACK_DURATION };
         result.mistimed = true;
       }
     }
@@ -91,7 +91,7 @@ export class RhythmSystem {
 
       if (!this.stabilized) {
         balanceSystem.applyDisturbance(this.strikeDirection * CONFIG.RHYTHM.DISTURBANCE_IMPULSE);
-        this.feedback = { ok: false, text: "DAMPENER HIT!", timer: 1.0 };
+        this.feedback = { ok: false, text: "DAMPENER HIT!", timer: CONFIG.RHYTHM.FEEDBACK_DURATION };
         result.hit = true;
       }
     }

@@ -1,3 +1,5 @@
+import { CONFIG } from "../config.js";
+
 export class SortingSystem {
   constructor() {
     this.chutes = [];
@@ -12,8 +14,8 @@ export class SortingSystem {
     this.lastFeedback = null;
 
     const count = categories.length;
-    const totalWidth = count === 2 ? 520 : 720;
-    const startX = 640 - totalWidth / 2;
+    const totalWidth = count === 2 ? CONFIG.CHUTES.SPAN_2 : CONFIG.CHUTES.SPAN_3;
+    const startX = CONFIG.WIDTH / 2 - totalWidth / 2;
     const step = count > 1 ? totalWidth / (count - 1) : 0;
 
     this.chutes = categories.map((cat, idx) => ({
@@ -22,10 +24,10 @@ export class SortingSystem {
       rangeText: cat.rangeText,
       color: cat.color,
       hotkey: String(idx + 1),
-      x: count === 1 ? 640 : startX + idx * step,
-      y: 428,
-      width: 170,
-      height: 68,
+      x: count === 1 ? CONFIG.WIDTH / 2 : startX + idx * step,
+      y: CONFIG.CHUTES.Y,
+      width: CONFIG.CHUTES.WIDTH,
+      height: CONFIG.CHUTES.HEIGHT,
       flashTimer: 0,
       flashOk: true
     }));
@@ -86,12 +88,12 @@ export class SortingSystem {
       }
     }
 
-    chute.flashTimer = 0.55;
+    chute.flashTimer = CONFIG.CHUTES.FLASH_DURATION;
     chute.flashOk = success;
     this.lastFeedback = {
       ok: success,
       message: reason,
-      timer: 1.8,
+      timer: CONFIG.CHUTES.FEEDBACK_DURATION,
       chuteId: chute.id
     };
 

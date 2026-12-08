@@ -135,23 +135,23 @@ export class BalanceSystem {
     // Crystal gravity-based motion along inclined beam
     const accel = this.gravityScale * Math.sin(this.angle);
     this.crystalVel += accel * dt;
-    this.crystalVel *= Math.exp(-1.6 * dt);
+    this.crystalVel *= Math.exp(-CONFIG.BEAM.CRYSTAL_DAMPING * dt);
     this.crystalPos += this.crystalVel * dt;
 
     // End-stop bounce + impact instability
     const limit = CONFIG.BEAM.CRYSTAL_LIMIT;
     if (this.crystalPos > limit) {
       this.crystalPos = limit;
-      this.crystalVel = -Math.abs(this.crystalVel) * 0.35;
+      this.crystalVel = -Math.abs(this.crystalVel) * CONFIG.BEAM.CRYSTAL_BOUNCE_RESTITUTION;
       if (this.canBreak) {
-        this.stability = Math.max(0, this.stability - 8);
+        this.stability = Math.max(0, this.stability - CONFIG.BEAM.END_STOP_STABILITY_PENALTY);
         this.damageFlashTimer = 0.2;
       }
     } else if (this.crystalPos < -limit) {
       this.crystalPos = -limit;
-      this.crystalVel = Math.abs(this.crystalVel) * 0.35;
+      this.crystalVel = Math.abs(this.crystalVel) * CONFIG.BEAM.CRYSTAL_BOUNCE_RESTITUTION;
       if (this.canBreak) {
-        this.stability = Math.max(0, this.stability - 8);
+        this.stability = Math.max(0, this.stability - CONFIG.BEAM.END_STOP_STABILITY_PENALTY);
         this.damageFlashTimer = 0.2;
       }
     }
@@ -164,11 +164,11 @@ export class BalanceSystem {
     if (this.inDanger) {
       const severity = distOut / 85 + angleExcess * 3.5;
       this.stability = Math.max(
-        this.canBreak ? 0 : 30,
+        this.canBreak ? 0 : CONFIG.BEAM.SAFE_MIN_STABILITY_DEMO,
         this.stability - this.drainRate * Math.max(0.35, severity) * dt
       );
     } else {
-      this.stability = Math.min(100, this.stability + 8 * dt);
+      this.stability = Math.min(100, this.stability + CONFIG.BEAM.CRYSTAL_RECOVERY_RATE * dt);
     }
 
     if (this.canBreak && this.stability <= 0) {

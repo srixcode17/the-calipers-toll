@@ -218,10 +218,7 @@ export function drawBottomControlsBar(ctx, audio) {
     CONFIG.HEIGHT - 15
   );
 
-  const btnX = 1110;
-  const btnY = CONFIG.HEIGHT - 34;
-  const btnW = 154;
-  const btnH = 28;
+  const { X: btnX, Y: btnY, WIDTH: btnW, HEIGHT: btnH } = CONFIG.UI.MUTE_BUTTON;
   const muted = Boolean(audio?.muted);
 
   ctx.fillStyle = muted ? "#2D1C1E" : "#1D2A24";

@@ -19,7 +19,7 @@ export class Game {
     this.sorting = new SortingSystem();
     this.balance = new BalanceSystem();
     this.rhythm = new RhythmSystem();
-    this.collector = new Collector(76, 602);
+    this.collector = new Collector(CONFIG.UI.COLLECTOR_X, CONFIG.UI.COLLECTOR_Y);
     this.dialogue = new DialogueSystem();
 
     this.levels = [LEVEL_1, LEVEL_2];
@@ -112,7 +112,8 @@ export class Game {
     if (!this.input.mouse.justPressed) return false;
     const mx = this.input.mouse.x;
     const my = this.input.mouse.y;
-    return mx >= 1110 && mx <= 1268 && my >= CONFIG.HEIGHT - 36 && my <= CONFIG.HEIGHT - 4;
+    const btn = CONFIG.UI.MUTE_BUTTON;
+    return mx >= btn.X && mx <= btn.X + btn.WIDTH && my >= btn.Y && my <= btn.Y + btn.HEIGHT;
   }
 
   storePrevious() {
@@ -215,17 +216,17 @@ export class Game {
       this.collector.react("proud", 1.3);
       this.audio?.stabilizeSuccess();
       this.effects?.spawnBurst(CONFIG.BEAM.CENTER_X, CONFIG.BEAM.CENTER_Y, "#58B368", 14, 160);
-      this.effects?.addTrauma(0.14);
+      this.effects?.addTrauma(CONFIG.FX.STABILIZE_TRAUMA);
     } else if (rhythmOutcome.hit) {
       this.collector.react("startled", 1.3);
       this.audio?.dampenerStrike();
-      this.effects?.addTrauma(0.45);
+      this.effects?.addTrauma(CONFIG.FX.DAMPENER_HIT_TRAUMA);
       this.effects?.spawnBurst(CONFIG.BEAM.CENTER_X, CONFIG.BEAM.CENTER_Y, "#D99B52", 16, 200);
     } else if (rhythmOutcome.mistimed) {
       this.integrity = Math.max(0, this.integrity - CONFIG.RHYTHM.MISTIME_INTEGRITY_PENALTY);
       this.collector.react("startled", 1.3);
       this.audio?.stabilizeMistime();
-      this.effects?.addTrauma(0.32);
+      this.effects?.addTrauma(CONFIG.FX.MISTIME_TRAUMA);
       if (this.integrity <= 0) {
         this.gameOverReason = "Workshop integrity lost from mistimed dampener stabilization.";
         this.dialogue.trigger("game_over", true);
@@ -260,8 +261,8 @@ export class Game {
       this.collector.react("alarmed", 3.0);
       this.audio?.crystalShatter();
       this.audio?.gameOver();
-      this.effects?.addTrauma(0.85);
-      this.effects?.triggerHitStop(0.12);
+      this.effects?.addTrauma(CONFIG.FX.SHATTER_TRAUMA);
+      this.effects?.triggerHitStop(CONFIG.FX.SHATTER_HIT_STOP);
       this.effects?.spawnBurst(
         CONFIG.BEAM.CENTER_X + this.balance.crystalPos,
         CONFIG.BEAM.CENTER_Y - 24,
@@ -312,8 +313,8 @@ export class Game {
           this.collector.react("pleased", 1.4);
           this.audio?.sortSuccess();
           this.effects?.spawnBurst(chosenChute.x, chosenChute.y, "#58B368", 14, 175);
-          this.effects?.addTrauma(0.16);
-          this.effects?.triggerHitStop(0.035);
+          this.effects?.addTrauma(CONFIG.FX.SORT_TRAUMA);
+          this.effects?.triggerHitStop(CONFIG.FX.SORT_HIT_STOP);
 
           if (this.sorting.sortedCount >= this.level.quota) {
             this.dialogue.trigger("level_complete", true);
@@ -333,7 +334,7 @@ export class Game {
           this.collector.react("startled", 1.5);
           this.audio?.sortFail();
           this.effects?.spawnBurst(chosenChute.x, chosenChute.y, "#D9534F", 14, 190);
-          this.effects?.addTrauma(0.38);
+          this.effects?.addTrauma(CONFIG.FX.FAIL_TRAUMA);
 
           if (this.integrity <= 0) {
             this.gameOverReason = `Too many sorting/measurement faults (${this.sorting.faultCount}).`;
