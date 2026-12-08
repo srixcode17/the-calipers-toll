@@ -82,7 +82,26 @@ export function drawCaliper(ctx, game, alpha) {
   }
 
   const evalResult = game.currentEvaluation;
-  const jawColor = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.TARNISHED_BRASS;
+  const jawColor = evalResult.isExact
+    ? "#7CE88C"
+    : evalResult.inTolerance
+      ? PALETTE.SUCCESS_GREEN
+      : PALETTE.TARNISHED_BRASS;
+
+  // Draw visual tolerance band around active part's target width
+  if (evalResult.target !== null && evalResult.tolerance !== null) {
+    const targetHalf = evalResult.target / 2;
+    const tolHalf = evalResult.tolerance / 2;
+    ctx.save();
+    ctx.fillStyle = evalResult.inTolerance ? "rgba(88, 179, 104, 0.22)" : "rgba(217, 155, 82, 0.16)";
+    ctx.fillRect(cx - targetHalf - tolHalf, y + 60, tolHalf * 2, 8);
+    ctx.fillRect(cx + targetHalf - tolHalf, y + 60, tolHalf * 2, 8);
+    ctx.strokeStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.SMOGGY_AMBER;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - targetHalf - tolHalf, y + 60, tolHalf * 2, 8);
+    ctx.strokeRect(cx + targetHalf - tolHalf, y + 60, tolHalf * 2, 8);
+    ctx.restore();
+  }
 
   const leftJawX = cx - half - CALIPER.JAW_THICKNESS;
   ctx.fillStyle = jawColor;
@@ -96,6 +115,11 @@ export function drawCaliper(ctx, game, alpha) {
   ctx.fillRect(rightJawX, y - 26, CALIPER.JAW_THICKNESS, CALIPER.JAW_HEIGHT);
   ctx.strokeRect(rightJawX, y - 26, CALIPER.JAW_THICKNESS, CALIPER.JAW_HEIGHT);
 
+  // Inner jaw tip alignment ticks
+  ctx.fillStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.CREAM_TEXT;
+  ctx.fillRect(cx - half - 3, y + 20, 3, 14);
+  ctx.fillRect(cx + half, y + 20, 3, 14);
+
   ctx.strokeStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.SMOGGY_AMBER;
   ctx.lineWidth = 1.5;
   ctx.setLineDash([4, 4]);
@@ -105,11 +129,27 @@ export function drawCaliper(ctx, game, alpha) {
   ctx.stroke();
   ctx.setLineDash([]);
 
+  // Compact live gap pill under span line
+  const pillW = 76;
+  const pillH = 18;
+  ctx.fillStyle = "rgba(13, 13, 15, 0.88)";
+  ctx.fillRect(cx - pillW / 2, y + 69, pillW, pillH);
+  ctx.strokeStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.WARM_COPPER;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cx - pillW / 2, y + 69, pillW, pillH);
+  ctx.fillStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.CREAM_TEXT;
+  ctx.font = "bold 11px Courier New, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(`${evalResult.measured.toFixed(0)} px`, cx, y + 81);
+
   const handles = game.caliper.getJawHandles();
+  const mx = game.input.mouse.x;
+  const my = game.input.mouse.y;
   for (const h of [handles.left, handles.right]) {
-    ctx.fillStyle = game.caliper.dragging ? PALETTE.CREAM_TEXT : PALETTE.WARM_COPPER;
+    const hovered = Math.hypot(mx - h.x, my - h.y) <= h.radius + 8;
+    ctx.fillStyle = game.caliper.dragging || hovered ? PALETTE.CREAM_TEXT : PALETTE.WARM_COPPER;
     ctx.beginPath();
-    ctx.arc(h.x, h.y, 10, 0, Math.PI * 2);
+    ctx.arc(h.x, h.y, hovered ? 11 : 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = PALETTE.TARNISHED_BRASS;
     ctx.lineWidth = 2;
