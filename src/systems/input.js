@@ -55,14 +55,19 @@ export class InputSystem {
       case "KeyR":
         return "restart";
       case "Escape":
+      case "KeyP":
         return "pause";
       case "Enter":
+      case "NumpadEnter":
         return "confirm";
       case "Digit1":
+      case "Numpad1":
         return "chute_1";
       case "Digit2":
+      case "Numpad2":
         return "chute_2";
       case "Digit3":
+      case "Numpad3":
         return "chute_3";
       case "KeyM":
         return "mute";

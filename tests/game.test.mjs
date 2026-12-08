@@ -6,6 +6,7 @@ import { CaliperSystem } from "../src/systems/caliper.js";
 import { SortingSystem } from "../src/systems/sorting.js";
 import { BalanceSystem } from "../src/systems/balance.js";
 import { RhythmSystem } from "../src/systems/rhythm.js";
+import { InputSystem } from "../src/systems/input.js";
 import { LEVEL_1 } from "../src/levels/level1.js";
 import { LEVEL_2 } from "../src/levels/level2.js";
 
@@ -242,4 +243,14 @@ test("Game populates clear gameOverReason and gameOverTip on crystal shatter", (
   assert.equal(game.state, GAME_STATES.GAME_OVER);
   assert.ok(game.gameOverReason.includes("crystal"));
   assert.ok(game.gameOverTip.length > 0);
+});
+
+test("InputSystem maps accessibility aliases (KeyP, Numpad1-3, NumpadEnter)", () => {
+  const mapKey = InputSystem.prototype._mapKey;
+  assert.equal(mapKey("KeyP"), "pause");
+  assert.equal(mapKey("Escape"), "pause");
+  assert.equal(mapKey("Numpad1"), "chute_1");
+  assert.equal(mapKey("Numpad2"), "chute_2");
+  assert.equal(mapKey("Numpad3"), "chute_3");
+  assert.equal(mapKey("NumpadEnter"), "confirm");
 });

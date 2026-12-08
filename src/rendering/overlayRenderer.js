@@ -159,12 +159,12 @@ export function drawLevelIntroOverlay(ctx, game) {
   ctx.fillStyle = PALETTE.CREAM_TEXT;
   ctx.font = "12px Courier New, monospace";
   ctx.fillText(
-    "W/S or Up/Down or Drag: Caliper Jaws   |   A/D or Left/Right or Drag: Tilt Beam   |   M: Mute",
+    "W/S or Up/Down (+Shift Fine / Wheel / Drag): Caliper Jaws   |   A/D or Left/Right or Drag: Tilt Beam",
     boxX + 52,
     ctrlY + 42
   );
   ctx.fillText(
-    "Click Chute or 1/2/3: Sort Part   |   SPACE: Stabilize Dampener   |   R: Restart   |   ESC: Pause",
+    "Click Chute or 1/2/3: Sort Part   |   SPACE: Stabilize   |   M: Mute   |   R: Restart   |   ESC/P: Pause",
     boxX + 52,
     ctrlY + 60
   );
