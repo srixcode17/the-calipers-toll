@@ -170,3 +170,23 @@ test("CaliperSystem supports fine-tune Shift modifier and wheel nudge", () => {
   caliper.update(1 / 60, input);
   assert.ok(caliper.jawGap > startGap);
 });
+
+test("Game progresses from LEVEL_COMPLETE to Level 2 Intro and GAME_COMPLETE", () => {
+  const input = createMockInput();
+  const game = new Game(input);
+  game.startLevel(0);
+  game.sorting.score = 450;
+  game.totalScore = 450;
+  game.state = GAME_STATES.LEVEL_COMPLETE;
+
+  input.justPressed.add("confirm");
+  game.update(1 / 60);
+  assert.equal(game.state, GAME_STATES.LEVEL_INTRO);
+  assert.equal(game.level.id, 2);
+  assert.equal(game.totalScore, 450);
+
+  input.justPressed.add("confirm");
+  game.update(1 / 60);
+  assert.equal(game.state, GAME_STATES.PLAYING);
+  assert.equal(game.rhythm.active, true);
+});

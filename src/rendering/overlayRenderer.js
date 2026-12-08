@@ -39,12 +39,12 @@ export function drawOverlay(ctx, game) {
       break;
     case GAME_STATES.LEVEL_COMPLETE:
       title = "LEVEL COMPLETE";
-      body = `${game.level.name} cleared! Sorted: ${game.sorting.sortedCount}/${game.level.quota}`;
+      body = `${game.level.name} cleared! Sorted: ${game.sorting.sortedCount}/${game.level.quota}  •  Avg Accuracy: ${game.sorting.getAverageAccuracy()}%`;
       actionText = "Click or press ENTER for Level 2 Introduction";
       break;
     case GAME_STATES.GAME_COMPLETE:
       title = "BOTH LEVELS COMPLETE";
-      body = "You mastered The Mossy Workshop and The Soot Foundry!";
+      body = `Final Score: ${game.totalScore}  •  Best Streak: ${game.sorting.bestStreak}  •  Integrity: ${Math.round(game.integrity)}%`;
       actionText = "Click or press R / ENTER to Play Again";
       break;
     case GAME_STATES.GAME_OVER:
@@ -60,16 +60,26 @@ export function drawOverlay(ctx, game) {
   ctx.fillText(title, WIDTH / 2, boxY + 84);
 
   ctx.fillStyle = PALETTE.CREAM_TEXT;
-  ctx.font = "16px Courier New, monospace";
-  ctx.fillText(body, WIDTH / 2, boxY + 148);
+  ctx.font = "15px Courier New, monospace";
+  ctx.fillText(body, WIDTH / 2, boxY + 144);
+
+  if (game.state === GAME_STATES.LEVEL_COMPLETE) {
+    ctx.fillStyle = PALETTE.SUCCESS_GREEN;
+    ctx.font = "bold 14px Courier New, monospace";
+    ctx.fillText(
+      `Score: ${game.totalScore}  |  Best Streak: ${game.sorting.bestStreak}  |  Faults: ${game.sorting.faultCount}  |  Integrity: ${Math.round(game.integrity)}%`,
+      WIDTH / 2,
+      boxY + 174
+    );
+  }
 
   ctx.fillStyle = "#A9977A";
   ctx.font = "italic 13px Courier New, monospace";
-  ctx.fillText(`"${game.dialogue.currentLine}"`, WIDTH / 2, boxY + 195);
+  ctx.fillText(`"${game.dialogue.currentLine}"`, WIDTH / 2, boxY + 210);
 
   ctx.fillStyle = PALETTE.SMOGGY_AMBER;
   ctx.font = "bold 16px Courier New, monospace";
-  ctx.fillText(actionText, WIDTH / 2, boxY + 260);
+  ctx.fillText(actionText, WIDTH / 2, boxY + 266);
 }
 
 export function drawLevelIntroOverlay(ctx, game) {
