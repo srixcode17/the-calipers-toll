@@ -5,6 +5,8 @@ export class BackgroundRenderer {
   constructor(assetLoader) {
     this.assetLoader = assetLoader;
     this.time = 0;
+    this._vignetteGrad = null;
+    this._skyGrads = { l1: null, l2: null };
 
     // Pre-allocated ambient motes (zero per-frame allocation)
     this.motes = Array.from({ length: 34 }, (_, i) => ({
@@ -74,11 +76,14 @@ export class BackgroundRenderer {
     ctx.fillStyle = isLevel2 ? "rgba(14, 12, 10, 0.52)" : "rgba(12, 15, 20, 0.48)";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    // Radial vignette centered around gameplay area
-    const grad = ctx.createRadialGradient(WIDTH * 0.5, HEIGHT * 0.46, 180, WIDTH * 0.5, HEIGHT * 0.5, 760);
-    grad.addColorStop(0, "rgba(0, 0, 0, 0)");
-    grad.addColorStop(1, "rgba(7, 7, 9, 0.72)");
-    ctx.fillStyle = grad;
+    // Radial vignette centered around gameplay area (cached)
+    if (!this._vignetteGrad) {
+      const grad = ctx.createRadialGradient(WIDTH * 0.5, HEIGHT * 0.46, 180, WIDTH * 0.5, HEIGHT * 0.5, 760);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(1, "rgba(7, 7, 9, 0.72)");
+      this._vignetteGrad = grad;
+    }
+    ctx.fillStyle = this._vignetteGrad;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // Drifting fireflies (Level 1) or soot embers (Level 2)
@@ -97,15 +102,19 @@ export class BackgroundRenderer {
 
   _drawProceduralFallback(ctx, isLevel2) {
     const { WIDTH, HEIGHT } = CONFIG;
-    const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-    if (isLevel2) {
-      sky.addColorStop(0, "#1A120E");
-      sky.addColorStop(1, "#0D0D0F");
-    } else {
-      sky.addColorStop(0, "#132226");
-      sky.addColorStop(1, "#0D0D0F");
+    const key = isLevel2 ? "l2" : "l1";
+    if (!this._skyGrads[key]) {
+      const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      if (isLevel2) {
+        sky.addColorStop(0, "#1A120E");
+        sky.addColorStop(1, "#0D0D0F");
+      } else {
+        sky.addColorStop(0, "#132226");
+        sky.addColorStop(1, "#0D0D0F");
+      }
+      this._skyGrads[key] = sky;
     }
-    ctx.fillStyle = sky;
+    ctx.fillStyle = this._skyGrads[key];
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // Gothic industrial arches

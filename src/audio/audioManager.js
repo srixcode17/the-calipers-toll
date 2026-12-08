@@ -22,7 +22,8 @@ export class AudioManager {
       return;
     }
 
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const AudioCtx =
+      typeof window !== "undefined" ? window.AudioContext || window.webkitAudioContext : null;
     if (!AudioCtx) return;
 
     try {
@@ -45,17 +46,38 @@ export class AudioManager {
     }
   }
 
-  toggleMute() {
-    this.muted = !this.muted;
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    if (!this.muted && !this.ctx) {
+      this.unlock();
+    }
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.7, this.ctx.currentTime);
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.7, this.ctx.currentTime, 0.015);
     }
     try {
-      localStorage.setItem("calipers_toll_muted", String(this.muted));
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("calipers_toll_muted", String(this.muted));
+      }
     } catch {
       // Ignore storage restrictions
     }
     return this.muted;
+  }
+
+  toggleMute() {
+    return this.setMuted(!this.muted);
+  }
+
+  suspend() {
+    if (this.ctx && this.ctx.state === "running") {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resume() {
+    if (this.ctx && this.ctx.state === "suspended" && !this.muted) {
+      this.ctx.resume().catch(() => {});
+    }
   }
 
   _canPlay(key, minIntervalSec) {
@@ -130,11 +152,15 @@ export class AudioManager {
     this._noise({ duration: 0.12, gain: 0.06, filterFreq: 600 });
   }
 
-  sortSuccess() {
+  sortSuccess(streak = 1, isExact = false) {
     if (!this._canPlay("sort_ok", 0.08)) return;
-    const base = 523.25 * (1 + (Math.random() - 0.5) * 0.04);
+    const step = Math.min(Math.max(0, streak - 1), 6);
+    const base = 523.25 * Math.pow(1.059463, step);
     this._tone({ type: "triangle", freq: base, duration: 0.12, gain: 0.16 });
     this._tone({ type: "sine", freq: base * 1.5, duration: 0.18, gain: 0.14, delay: 0.05 });
+    if (isExact) {
+      this._tone({ type: "sine", freq: base * 2, duration: 0.2, gain: 0.1, delay: 0.09 });
+    }
   }
 
   sortFail() {
@@ -157,6 +183,11 @@ export class AudioManager {
       duration: 0.035,
       gain: accent ? 0.09 : 0.05
     });
+  }
+
+  dampenerArm() {
+    if (!this._canPlay("arm", 0.4)) return;
+    this._tone({ type: "triangle", freq: 340, freqEnd: 460, duration: 0.06, gain: 0.06 });
   }
 
   dampenerStrike() {

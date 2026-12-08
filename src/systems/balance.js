@@ -19,6 +19,7 @@ export class BalanceSystem {
     this.shattered = false;
     this.inDanger = false;
     this.damageFlashTimer = 0;
+    this.endStopHit = false;
 
     this.dragging = false;
     this.gravityScale = 240;
@@ -37,6 +38,7 @@ export class BalanceSystem {
     this.shattered = false;
     this.inDanger = false;
     this.damageFlashTimer = 0;
+    this.endStopHit = false;
     this.dragging = false;
 
     this.gravityScale = levelConfig.beamGravity ?? 240;
@@ -72,25 +74,17 @@ export class BalanceSystem {
     };
   }
 
-  update(dt, input) {
+  update(dt, input, { canDrag = true } = {}) {
     if (this.shattered) return;
+    this.endStopHit = false;
 
     if (this.damageFlashTimer > 0) {
       this.damageFlashTimer = Math.max(0, this.damageFlashTimer - dt);
     }
 
-    // Keyboard beam tilt: A/Left tilts left (-), D/Right tilts right (+)
-    let tiltInput = 0;
-    if (input.isHeld("beam_left")) tiltInput -= 1;
-    if (input.isHeld("beam_right")) tiltInput += 1;
-
-    if (tiltInput !== 0) {
-      this.angularVelocity += tiltInput * CONFIG.BEAM.TILT_ACCEL * dt;
-    }
-
     // Mouse drag on beam handles or beam bar
     const handles = this.getHandlePositions();
-    if (input.mouse.justPressed) {
+    if (canDrag && input.mouse.justPressed) {
       const dLeft = Math.hypot(input.mouse.x - handles.left.x, input.mouse.y - handles.left.y);
       const dRight = Math.hypot(input.mouse.x - handles.right.x, input.mouse.y - handles.right.y);
       const nearBeamBand =
@@ -113,13 +107,23 @@ export class BalanceSystem {
       // Smoothly drive angular velocity toward target drag angle
       const angleError = targetAngle - this.angle;
       this.angularVelocity = angleError * 10;
+    } else {
+      // Keyboard beam tilt only when not actively dragging
+      const tiltInput = input.getAxis
+        ? input.getAxis("beam_left", "beam_right")
+        : (input.isHeld("beam_right") ? 1 : 0) - (input.isHeld("beam_left") ? 1 : 0);
+
+      if (tiltInput !== 0) {
+        this.angularVelocity += tiltInput * CONFIG.BEAM.TILT_ACCEL * dt;
+      }
     }
 
     if (input.mouse.justReleased || !input.mouse.down) {
       this.dragging = false;
     }
 
-    // Gentle restoring spring + angular damping
+    // Gentle restoring spring, crystal weight torque, and angular damping
+    this.angularVelocity += this.crystalPos * CONFIG.BEAM.CRYSTAL_TORQUE_FACTOR * dt;
     this.angularVelocity -= this.angle * CONFIG.BEAM.RESTORE_SPRING * dt;
     this.angularVelocity *= Math.exp(-CONFIG.BEAM.ANGLE_DAMPING * dt);
 
@@ -135,23 +139,25 @@ export class BalanceSystem {
     // Crystal gravity-based motion along inclined beam
     const accel = this.gravityScale * Math.sin(this.angle);
     this.crystalVel += accel * dt;
-    this.crystalVel *= Math.exp(-1.6 * dt);
+    this.crystalVel *= Math.exp(-CONFIG.BEAM.CRYSTAL_DAMPING * dt);
     this.crystalPos += this.crystalVel * dt;
 
     // End-stop bounce + impact instability
     const limit = CONFIG.BEAM.CRYSTAL_LIMIT;
     if (this.crystalPos > limit) {
       this.crystalPos = limit;
-      this.crystalVel = -Math.abs(this.crystalVel) * 0.35;
+      this.crystalVel = -Math.abs(this.crystalVel) * CONFIG.BEAM.CRYSTAL_BOUNCE_RESTITUTION;
+      this.endStopHit = true;
       if (this.canBreak) {
-        this.stability = Math.max(0, this.stability - 8);
+        this.stability = Math.max(0, this.stability - CONFIG.BEAM.END_STOP_STABILITY_PENALTY);
         this.damageFlashTimer = 0.2;
       }
     } else if (this.crystalPos < -limit) {
       this.crystalPos = -limit;
-      this.crystalVel = Math.abs(this.crystalVel) * 0.35;
+      this.crystalVel = Math.abs(this.crystalVel) * CONFIG.BEAM.CRYSTAL_BOUNCE_RESTITUTION;
+      this.endStopHit = true;
       if (this.canBreak) {
-        this.stability = Math.max(0, this.stability - 8);
+        this.stability = Math.max(0, this.stability - CONFIG.BEAM.END_STOP_STABILITY_PENALTY);
         this.damageFlashTimer = 0.2;
       }
     }
@@ -164,11 +170,11 @@ export class BalanceSystem {
     if (this.inDanger) {
       const severity = distOut / 85 + angleExcess * 3.5;
       this.stability = Math.max(
-        this.canBreak ? 0 : 30,
+        this.canBreak ? 0 : CONFIG.BEAM.SAFE_MIN_STABILITY_DEMO,
         this.stability - this.drainRate * Math.max(0.35, severity) * dt
       );
     } else {
-      this.stability = Math.min(100, this.stability + 8 * dt);
+      this.stability = Math.min(100, this.stability + CONFIG.BEAM.CRYSTAL_RECOVERY_RATE * dt);
     }
 
     if (this.canBreak && this.stability <= 0) {

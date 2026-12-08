@@ -6,6 +6,8 @@ export class InputSystem {
 
     this.held = new Set();
     this.justPressed = new Set();
+    this.modifiers = { shift: false };
+    this.wheelDelta = 0;
 
     this.mouse = {
       x: virtualWidth / 2,
@@ -20,13 +22,17 @@ export class InputSystem {
     this._onMouseMove = this._handleMouseMove.bind(this);
     this._onMouseDown = this._handleMouseDown.bind(this);
     this._onMouseUp = this._handleMouseUp.bind(this);
+    this._onWheel = this._handleWheel.bind(this);
     this._onBlur = this._handleBlur.bind(this);
+    this._onVisibilityChange = this._handleVisibilityChange.bind(this);
 
     window.addEventListener("keydown", this._onKeyDown);
     window.addEventListener("keyup", this._onKeyUp);
     window.addEventListener("blur", this._onBlur);
+    document.addEventListener("visibilitychange", this._onVisibilityChange);
     canvas.addEventListener("mousemove", this._onMouseMove);
     canvas.addEventListener("mousedown", this._onMouseDown);
+    canvas.addEventListener("wheel", this._onWheel, { passive: false });
     window.addEventListener("mouseup", this._onMouseUp);
   }
 
@@ -49,14 +55,19 @@ export class InputSystem {
       case "KeyR":
         return "restart";
       case "Escape":
+      case "KeyP":
         return "pause";
       case "Enter":
+      case "NumpadEnter":
         return "confirm";
       case "Digit1":
+      case "Numpad1":
         return "chute_1";
       case "Digit2":
+      case "Numpad2":
         return "chute_2";
       case "Digit3":
+      case "Numpad3":
         return "chute_3";
       case "KeyM":
         return "mute";
@@ -66,6 +77,9 @@ export class InputSystem {
   }
 
   _handleKeyDown(e) {
+    this.modifiers.shift = Boolean(e.shiftKey);
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
     const action = this._mapKey(e.code);
     if (!action) return;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
@@ -78,6 +92,7 @@ export class InputSystem {
   }
 
   _handleKeyUp(e) {
+    this.modifiers.shift = Boolean(e.shiftKey);
     const action = this._mapKey(e.code);
     if (!action) return;
     this.held.delete(action);
@@ -85,9 +100,13 @@ export class InputSystem {
 
   _updateMousePos(e) {
     const rect = this.canvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    this.mouse.x = ((e.clientX - rect.left) / rect.width) * this.virtualWidth;
-    this.mouse.y = ((e.clientY - rect.top) / rect.height) * this.virtualHeight;
+    const contentW = this.canvas.clientWidth || rect.width;
+    const contentH = this.canvas.clientHeight || rect.height;
+    if (contentW === 0 || contentH === 0) return;
+    const offsetX = e.clientX - rect.left - (this.canvas.clientLeft || 0);
+    const offsetY = e.clientY - rect.top - (this.canvas.clientTop || 0);
+    this.mouse.x = Math.max(0, Math.min(this.virtualWidth, (offsetX / contentW) * this.virtualWidth));
+    this.mouse.y = Math.max(0, Math.min(this.virtualHeight, (offsetY / contentH) * this.virtualHeight));
   }
 
   _handleMouseMove(e) {
@@ -112,12 +131,25 @@ export class InputSystem {
     this.mouse.down = false;
   }
 
+  _handleWheel(e) {
+    e.preventDefault();
+    this.wheelDelta += e.deltaY;
+  }
+
   _handleBlur() {
     this.held.clear();
     this.justPressed.clear();
+    this.modifiers.shift = false;
+    this.wheelDelta = 0;
     this.mouse.down = false;
     this.mouse.justPressed = false;
     this.mouse.justReleased = false;
+  }
+
+  _handleVisibilityChange() {
+    if (document.hidden) {
+      this._handleBlur();
+    }
   }
 
   isHeld(action) {
@@ -128,18 +160,29 @@ export class InputSystem {
     return this.justPressed.has(action);
   }
 
-  endTick() {
+  getAxis(negAction, posAction) {
+    return (this.isHeld(posAction) ? 1 : 0) - (this.isHeld(negAction) ? 1 : 0);
+  }
+
+  clearEdges() {
     this.justPressed.clear();
     this.mouse.justPressed = false;
     this.mouse.justReleased = false;
+    this.wheelDelta = 0;
+  }
+
+  endTick() {
+    this.clearEdges();
   }
 
   destroy() {
     window.removeEventListener("keydown", this._onKeyDown);
     window.removeEventListener("keyup", this._onKeyUp);
     window.removeEventListener("blur", this._onBlur);
+    document.removeEventListener("visibilitychange", this._onVisibilityChange);
     this.canvas.removeEventListener("mousemove", this._onMouseMove);
     this.canvas.removeEventListener("mousedown", this._onMouseDown);
+    this.canvas.removeEventListener("wheel", this._onWheel);
     window.removeEventListener("mouseup", this._onMouseUp);
   }
 }

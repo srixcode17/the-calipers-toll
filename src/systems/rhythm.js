@@ -6,7 +6,7 @@ export class RhythmSystem {
     this.phase = 0; // 0..1 per cycle
     this.prevPhase = 0;
     this.cycleCount = 0;
-    this.cycleDuration = 1.6; // seconds per cycle
+    this.cycleDuration = CONFIG.RHYTHM.CYCLE_DURATION; // seconds per cycle
 
     this.hazardArmed = false;
     this.strikeFired = false;
@@ -14,6 +14,7 @@ export class RhythmSystem {
     this.strikeDirection = 1;
 
     this.malletPulse = 0; // 0..1 visual strike animation
+    this.stabilizePulse = 0; // 0..1 visual stabilize ring animation
     this.feedback = null; // { ok, text, timer }
   }
 
@@ -27,6 +28,7 @@ export class RhythmSystem {
     this.stabilized = false;
     this.strikeDirection = 1;
     this.malletPulse = 0;
+    this.stabilizePulse = 0;
     this.feedback = null;
   }
 
@@ -40,6 +42,12 @@ export class RhythmSystem {
     return dist <= CONFIG.RHYTHM.WINDOW_HALF_WIDTH;
   }
 
+  isApproachingWindow() {
+    if (!this.active || !this.hazardArmed || this.stabilized) return false;
+    const winStart = CONFIG.RHYTHM.STRIKE_PHASE - CONFIG.RHYTHM.WINDOW_HALF_WIDTH;
+    return this.phase >= winStart - 0.14 && this.phase < winStart;
+  }
+
   update(dt, input, balanceSystem) {
     if (this.feedback) {
       this.feedback.timer -= dt;
@@ -51,6 +59,9 @@ export class RhythmSystem {
     if (this.malletPulse > 0) {
       this.malletPulse = Math.max(0, this.malletPulse - dt * 3.2);
     }
+    if (this.stabilizePulse > 0) {
+      this.stabilizePulse = Math.max(0, this.stabilizePulse - dt * 2.8);
+    }
 
     const prev = this.phase;
     this.phase += dt / this.cycleDuration;
@@ -60,8 +71,8 @@ export class RhythmSystem {
       this.cycleCount += 1;
       this.strikeFired = false;
       this.stabilized = false;
-      // Arm off-beat dampener every 2nd cycle so player has breathing room to measure & sort
-      this.hazardArmed = this.active && this.cycleCount % 2 === 0;
+      // Arm off-beat dampener every Nth cycle so player has breathing room to measure & sort
+      this.hazardArmed = this.active && this.cycleCount % CONFIG.RHYTHM.ARM_INTERVAL_CYCLES === 0;
       this.strikeDirection = this.cycleCount % 4 === 0 ? 1 : -1;
     }
 
@@ -73,13 +84,16 @@ export class RhythmSystem {
     if (input.wasJustPressed("stabilize")) {
       if (this.hazardArmed && !this.stabilized && this.isInSafeWindow()) {
         this.stabilized = true;
-        this.feedback = { ok: true, text: "STABILIZED!", timer: 1.0 };
+        this.stabilizePulse = 1.0;
+        const dist = Math.abs(this.phase - CONFIG.RHYTHM.STRIKE_PHASE);
+        const label = dist <= 0.055 ? "PERFECT DAMPEN!" : "STABILIZED!";
+        this.feedback = { ok: true, text: label, timer: CONFIG.RHYTHM.FEEDBACK_DURATION };
         result.stabilized = true;
       } else {
         // Mistimed Space press penalty
         const dir = this.phase < 0.5 ? -1 : 1;
         balanceSystem.applyDisturbance(dir * CONFIG.RHYTHM.MISTIME_IMPULSE);
-        this.feedback = { ok: false, text: "MISTIMED!", timer: 1.0 };
+        this.feedback = { ok: false, text: "MISTIMED!", timer: CONFIG.RHYTHM.FEEDBACK_DURATION };
         result.mistimed = true;
       }
     }
@@ -91,7 +105,7 @@ export class RhythmSystem {
 
       if (!this.stabilized) {
         balanceSystem.applyDisturbance(this.strikeDirection * CONFIG.RHYTHM.DISTURBANCE_IMPULSE);
-        this.feedback = { ok: false, text: "DAMPENER HIT!", timer: 1.0 };
+        this.feedback = { ok: false, text: "DAMPENER HIT!", timer: CONFIG.RHYTHM.FEEDBACK_DURATION };
         result.hit = true;
       }
     }
