@@ -244,6 +244,7 @@ export class Game {
       this.collector.react("startled", 1.3);
       this.audio?.dampenerStrike();
       this.effects?.addTrauma(CONFIG.FX.DAMPENER_HIT_TRAUMA);
+      this.effects?.triggerFlash("#D99B52", 0.16);
       this.effects?.spawnBurst(CONFIG.BEAM.CENTER_X, CONFIG.BEAM.CENTER_Y, "#D99B52", 16, 200);
     } else if (rhythmOutcome.mistimed) {
       if (this.damageGraceTimer <= 0) {
@@ -291,6 +292,7 @@ export class Game {
       this.audio?.gameOver();
       this.effects?.addTrauma(CONFIG.FX.SHATTER_TRAUMA);
       this.effects?.triggerHitStop(CONFIG.FX.SHATTER_HIT_STOP);
+      this.effects?.triggerFlash("#7BDFF2", 0.28);
       this.effects?.spawnBurst(
         CONFIG.BEAM.CENTER_X + this.balance.crystalPos,
         CONFIG.BEAM.CENTER_Y - 24,

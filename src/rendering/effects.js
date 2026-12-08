@@ -3,28 +3,39 @@ export class GameFeelEffects {
     this.trauma = 0;
     this.shakeTime = 0;
     this.hitStopTimer = 0;
+    this.flashAlpha = 0;
+    this.flashColor = "#D9534F";
 
     // Pre-allocated particle pool (zero per-frame allocations)
-    this.pool = Array.from({ length: 96 }, () => ({
+    this.pool = Array.from({ length: 120 }, () => ({
       active: false,
       x: 0,
       y: 0,
       vx: 0,
       vy: 0,
+      rot: 0,
+      vRot: 0,
       life: 0,
       maxLife: 1,
       size: 3,
       color: "#D99B52",
-      gravity: 180
+      gravity: 180,
+      shape: "square"
     }));
   }
 
   reset() {
     this.trauma = 0;
     this.hitStopTimer = 0;
+    this.flashAlpha = 0;
     for (const p of this.pool) {
       p.active = false;
     }
+  }
+
+  triggerFlash(color = "#D9534F", alpha = 0.25) {
+    this.flashColor = color;
+    this.flashAlpha = Math.max(this.flashAlpha, alpha);
   }
 
   addTrauma(amount) {
@@ -35,7 +46,7 @@ export class GameFeelEffects {
     this.hitStopTimer = Math.max(this.hitStopTimer, duration);
   }
 
-  spawnBurst(x, y, color, count = 12, speed = 170) {
+  spawnBurst(x, y, color, count = 12, speed = 170, shape = "diamond") {
     let spawned = 0;
     for (const p of this.pool) {
       if (p.active) continue;
@@ -46,11 +57,14 @@ export class GameFeelEffects {
       p.y = y;
       p.vx = Math.cos(angle) * spd;
       p.vy = Math.sin(angle) * spd - 45;
+      p.rot = Math.random() * Math.PI * 2;
+      p.vRot = (Math.random() - 0.5) * 10;
       p.maxLife = 0.35 + Math.random() * 0.35;
       p.life = p.maxLife;
       p.size = 2.5 + Math.random() * 3.5;
       p.color = color;
       p.gravity = 260;
+      p.shape = shape;
       spawned += 1;
       if (spawned >= count) break;
     }
@@ -63,6 +77,9 @@ export class GameFeelEffects {
     }
     if (this.hitStopTimer > 0) {
       this.hitStopTimer = Math.max(0, this.hitStopTimer - realDt);
+    }
+    if (this.flashAlpha > 0) {
+      this.flashAlpha = Math.max(0, this.flashAlpha - 1.8 * realDt);
     }
   }
 
@@ -77,6 +94,7 @@ export class GameFeelEffects {
       p.vy += p.gravity * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      p.rot += p.vRot * dt;
     }
   }
 
@@ -97,8 +115,25 @@ export class GameFeelEffects {
       const alpha = Math.max(0, p.life / p.maxLife);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = p.color;
-      ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+      if (p.shape === "diamond") {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillRect(-p.size * 0.5, -p.size * 0.5, p.size, p.size);
+        ctx.restore();
+      } else {
+        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+      }
     }
+    ctx.restore();
+  }
+
+  drawFlash(ctx, width, height) {
+    if (this.flashAlpha <= 0.005) return;
+    ctx.save();
+    ctx.globalAlpha = this.flashAlpha;
+    ctx.fillStyle = this.flashColor;
+    ctx.fillRect(0, 0, width, height);
     ctx.restore();
   }
 }

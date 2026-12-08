@@ -52,6 +52,10 @@ export class GreyboxRenderer {
 
     ctx.restore();
 
+    if (this.effects) {
+      this.effects.drawFlash(ctx, WIDTH, HEIGHT);
+    }
+
     drawBottomControlsBar(ctx, this.audio);
 
     if (game.state !== GAME_STATES.PLAYING) {
