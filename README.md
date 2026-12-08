@@ -7,7 +7,7 @@ A handcrafted 2D single-screen precision, physics, and rhythm game built with **
 ## Game Overview & Mechanics
 
 Operate mechanical vernier calipers inside mysterious percussion amphitheaters:
-1. **Measure & Sort:** Adjust the caliper jaws (`W`/`S`, `Up`/`Down`, or mouse drag) to match incoming part widths within the level's pixel tolerance, then route each part to its matching output chute (click or `1`/`2`/`3`).
+1. **Measure & Sort:** Adjust the caliper jaws (`W`/`S`, `Up`/`Down`, hold `Shift` for fine-tuning, mouse wheel, or mouse drag) to match incoming part widths within the level's pixel tolerance, then route each part to its matching output chute (click or `1`/`2`/`3` or Numpad). Consecutive accurate sorts build your streak and score, with bonus points for exact matches.
 2. **Crystal & Tilting Beam:** Keep the fragile crystal payload centered inside the safe-center zone on the tilting balance beam (`A`/`D`, `Left`/`Right`, or mouse drag). Excessive tilt drains crystal stability and risks shattering it.
 3. **Off-Beat Acoustic Dampeners:** In Level 2, watch the top-right pendulum metronome and timeline. Press `Space` inside the green safe stabilizer window to dampen off-beat mallet strikes. Mistimed presses penalize Workshop Integrity and jostle the beam.
 4. **The Caliper Collector:** An eccentric hooded feline-like collector watches from the bottom-left with a wooden signboard, reacting to your measurements, crystal danger, and dampener timing.
@@ -36,16 +36,17 @@ Operate mechanical vernier calipers inside mysterious percussion amphitheaters:
 
 | Input | Action |
 |---|---|
-| `W` / `ArrowUp` | Increase caliper jaw gap |
-| `S` / `ArrowDown` | Decrease caliper jaw gap |
+| `W` / `ArrowUp` | Increase caliper jaw gap (hold `Shift` for fine-tuning) |
+| `S` / `ArrowDown` | Decrease caliper jaw gap (hold `Shift` for fine-tuning) |
+| **Mouse Wheel** | Nudge caliper jaw gap |
 | `A` / `ArrowLeft` | Tilt balance beam left |
 | `D` / `ArrowRight` | Tilt balance beam right |
 | **Mouse Drag** | Drag caliper jaw handles or balance beam ends |
-| **Left Click Chute** (or `1` / `2` / `3`) | Sort active part into selected output chute |
+| **Left Click Chute** (or `1`/`2`/`3` / `Numpad1-3`) | Sort active part into selected output chute |
 | `Space` | Activate acoustic stabilizer (timed to green off-beat window) |
 | `M` (or click `[M] SOUND` button) | Mute / unmute Web Audio |
 | `R` | Instant restart current level |
-| `ESC` | Pause / Resume |
+| `ESC` / `P` | Pause / Resume |
 | `Enter` / Click | Advance through menus & level intros |
 
 ---
@@ -59,6 +60,14 @@ python -m http.server 8080
 ```
 
 Then open `http://localhost:8080/` in a desktop browser.
+
+### Running Tests
+
+Run the unit and integration test suite with Node.js (v20+):
+
+```bash
+node --test
+```
 
 ---
 
@@ -93,8 +102,12 @@ the-calipers-toll/
 │   ├── rendering/
 │   │   ├── assets.js           # Non-blocking image loader & drawCoverImage helper
 │   │   ├── background.js       # Layered parallax/cover backgrounds, gears & motes
-│   │   ├── effects.js          # Pooled particles, trauma shake & hit-stop
-│   │   └── renderer.js         # Canvas 2D HUD, caliper, chutes, beam & overlays
+│   │   ├── drawUtils.js        # Shared brass plate & text-wrapping helpers
+│   │   ├── effects.js          # Pooled particles, trauma shake, flash & hit-stop
+│   │   ├── hudRenderer.js      # Top HUD, rhythm meter, readout & controls bar
+│   │   ├── overlayRenderer.js  # Title screen, level intro, pause & end overlays
+│   │   ├── renderer.js         # Main Canvas 2D renderer facade
+│   │   └── workshopRenderer.js # Inspection bay, caliper, chutes & balance beam
 │   ├── systems/
 │   │   ├── input.js            # Keyboard & mouse input manager
 │   │   ├── caliper.js          # Vernier caliper jaws & tolerance evaluation
@@ -103,6 +116,8 @@ the-calipers-toll/
 │   │   └── rhythm.js           # Pendulum phase & off-beat dampener window
 │   └── ui/
 │       └── dialogue.js         # Wooden signboard & contextual dialogue pools
+├── tests/
+│   └── game.test.mjs           # Node test suite for systems & state transitions
 └── assets/
     ├── asset-manifest.md       # Complete inventory, paths & license notes
     ├── backgrounds/
