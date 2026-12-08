@@ -38,28 +38,10 @@ export class Game {
     this._lastRhythmPhase = 0;
   }
 
-  enterLevelIntro(index) {
-    this.levelIndex = index;
-    this.level = this.levels[index];
-    this.integrity = CONFIG.INTEGRITY.MAX;
-    this.gameOverReason = "";
-    this.parts = [];
-    this.caliper.reset(CONFIG.CALIPER.INITIAL_GAP);
-    this._lastTickGap = this.caliper.jawGap;
-    this.sorting.configure(this.level.categories);
-    this.balance.configure(this.level);
-    this.rhythm.configure(this.level.activeDampeners);
-    this._lastRhythmPhase = 0;
-    this.currentEvaluation = this.caliper.evaluatePart(null);
-    this.dialogue.trigger("level_intro", true);
-    this.collector.react("idle", 1.0);
-    this.effects?.reset();
-    this.state = GAME_STATES.LEVEL_INTRO;
-  }
-
-  startLevel(index) {
-    this.levelIndex = index;
-    this.level = this.levels[index];
+  _resetLevelState(index) {
+    const safeIndex = Math.max(0, Math.min(this.levels.length - 1, index));
+    this.levelIndex = safeIndex;
+    this.level = this.levels[safeIndex];
     this.integrity = CONFIG.INTEGRITY.MAX;
     this.gameOverReason = "";
     this.parts = [];
@@ -72,9 +54,44 @@ export class Game {
     this.rhythm.configure(this.level.activeDampeners);
     this._lastRhythmPhase = 0;
     this.currentEvaluation = this.caliper.evaluatePart(null);
-    this.dialogue.trigger("game_start", true);
     this.effects?.reset();
-    this.state = GAME_STATES.PLAYING;
+    this.input.clearEdges?.();
+  }
+
+  _transitionTo(nextState) {
+    if (nextState !== GAME_STATES.PLAYING) {
+      this.caliper.dragging = false;
+      this.balance.dragging = false;
+    }
+    this.state = nextState;
+    this.input.clearEdges?.();
+  }
+
+  enterLevelIntro(index) {
+    this._resetLevelState(index);
+    this.dialogue.trigger("level_intro", true);
+    this.collector.react("idle", 1.0);
+    this._transitionTo(GAME_STATES.LEVEL_INTRO);
+  }
+
+  startLevel(index) {
+    this._resetLevelState(index);
+    this.dialogue.trigger("game_start", true);
+    this._transitionTo(GAME_STATES.PLAYING);
+  }
+
+  togglePause() {
+    if (this.state === GAME_STATES.PLAYING) {
+      this.audio?.brassClick();
+      this._transitionTo(GAME_STATES.PAUSED);
+      return true;
+    }
+    if (this.state === GAME_STATES.PAUSED) {
+      this.audio?.brassClick();
+      this._transitionTo(GAME_STATES.PLAYING);
+      return true;
+    }
+    return false;
   }
 
   restartLevel() {
@@ -149,16 +166,7 @@ export class Game {
 
     // Global pause toggle
     if (this.input.wasJustPressed("pause")) {
-      if (this.state === GAME_STATES.PLAYING) {
-        this.audio?.brassClick();
-        this.state = GAME_STATES.PAUSED;
-        return;
-      }
-      if (this.state === GAME_STATES.PAUSED) {
-        this.audio?.brassClick();
-        this.state = GAME_STATES.PLAYING;
-        return;
-      }
+      if (this.togglePause()) return;
     }
 
     // Non-playing overlay states
@@ -171,12 +179,12 @@ export class Game {
         } else if (this.state === GAME_STATES.LEVEL_INTRO) {
           this.startLevel(this.levelIndex);
         } else if (this.state === GAME_STATES.PAUSED) {
-          this.state = GAME_STATES.PLAYING;
+          this._transitionTo(GAME_STATES.PLAYING);
         } else if (this.state === GAME_STATES.LEVEL_COMPLETE) {
           if (this.levelIndex + 1 < this.levels.length) {
             this.enterLevelIntro(this.levelIndex + 1);
           } else {
-            this.state = GAME_STATES.GAME_COMPLETE;
+            this._transitionTo(GAME_STATES.GAME_COMPLETE);
           }
         } else if (this.state === GAME_STATES.GAME_OVER) {
           this.restartLevel();

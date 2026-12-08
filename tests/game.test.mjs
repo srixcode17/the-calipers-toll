@@ -110,3 +110,28 @@ test("Caliper and Balance prevent simultaneous drag conflict", () => {
   assert.equal(caliper.dragging, true);
   assert.equal(balance.dragging, false);
 });
+
+test("Game handles state transitions, pause, and restart reliably", () => {
+  const input = createMockInput();
+  const game = new Game(input);
+
+  input.justPressed.add("confirm");
+  game.update(1 / 60);
+  assert.equal(game.state, GAME_STATES.LEVEL_INTRO);
+
+  input.justPressed.add("confirm");
+  game.update(1 / 60);
+  assert.equal(game.state, GAME_STATES.PLAYING);
+
+  game.caliper.dragging = true;
+  input.justPressed.add("pause");
+  game.update(1 / 60);
+  assert.equal(game.state, GAME_STATES.PAUSED);
+  assert.equal(game.caliper.dragging, false);
+
+  game.integrity = 40;
+  input.justPressed.add("restart");
+  game.update(1 / 60);
+  assert.equal(game.state, GAME_STATES.PLAYING);
+  assert.equal(game.integrity, CONFIG.INTEGRITY.MAX);
+});
