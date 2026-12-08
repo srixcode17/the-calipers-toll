@@ -8,6 +8,7 @@ import { BalanceSystem } from "../src/systems/balance.js";
 import { RhythmSystem } from "../src/systems/rhythm.js";
 import { InputSystem } from "../src/systems/input.js";
 import { AudioManager } from "../src/audio/audioManager.js";
+import { AssetLoader, drawCoverImage } from "../src/rendering/assets.js";
 import { LEVEL_1 } from "../src/levels/level1.js";
 import { LEVEL_2 } from "../src/levels/level2.js";
 
@@ -261,4 +262,13 @@ test("AudioManager toggles mute safely without browser AudioContext", () => {
   assert.equal(audio.muted, false);
   assert.equal(audio.toggleMute(), true);
   assert.equal(audio.setMuted(false), false);
+});
+
+test("AssetLoader and drawCoverImage handle missing/invalid assets gracefully", async () => {
+  assert.equal(drawCoverImage(null, null, 0, 0, 100, 100), false);
+  const loader = new AssetLoader();
+  const assets = await loader.preloadAll();
+  assert.equal(loader.loaded, true);
+  assert.equal(loader.completedCount, loader.totalCount);
+  assert.ok(Array.isArray(assets.backgrounds.level1));
 });

@@ -8,7 +8,11 @@ import { AudioManager } from "./audio/audioManager.js";
 import { GreyboxRenderer } from "./rendering/renderer.js";
 
 const canvas = document.getElementById("game-canvas");
-const ctx = canvas.getContext("2d");
+const ctx = canvas ? canvas.getContext("2d") : null;
+
+if (!canvas || !ctx) {
+  throw new Error("Could not initialize #game-canvas 2D rendering context.");
+}
 
 const input = new InputSystem(canvas, CONFIG.WIDTH, CONFIG.HEIGHT);
 const assetLoader = new AssetLoader();
@@ -38,6 +42,7 @@ document.addEventListener("visibilitychange", () => {
 
 let lastTime = performance.now();
 let accumulator = 0;
+let loopHalted = false;
 
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -60,30 +65,36 @@ if (typeof ResizeObserver !== "undefined") {
 resizeCanvas();
 
 function frame(now) {
-  const rawDt = Math.max(0, (now - lastTime) / 1000);
-  lastTime = now;
+  if (loopHalted) return;
+  try {
+    const rawDt = Math.max(0, (now - lastTime) / 1000);
+    lastTime = now;
 
-  effects.updateRealTime(rawDt);
+    effects.updateRealTime(rawDt);
 
-  if (effects.hitStopTimer <= 0) {
-    const clampedDt = Math.min(rawDt, CONFIG.FIXED_DT * CONFIG.MAX_STEPS);
-    accumulator += clampedDt;
+    if (effects.hitStopTimer <= 0) {
+      const clampedDt = Math.min(rawDt, CONFIG.FIXED_DT * CONFIG.MAX_STEPS);
+      accumulator += clampedDt;
 
-    let steps = 0;
-    while (accumulator >= CONFIG.FIXED_DT && steps < CONFIG.MAX_STEPS) {
-      game.storePrevious();
-      game.update(CONFIG.FIXED_DT);
-      background.update(CONFIG.FIXED_DT);
-      effects.updateParticles(CONFIG.FIXED_DT);
-      input.endTick();
-      accumulator -= CONFIG.FIXED_DT;
-      steps += 1;
+      let steps = 0;
+      while (accumulator >= CONFIG.FIXED_DT && steps < CONFIG.MAX_STEPS) {
+        game.storePrevious();
+        game.update(CONFIG.FIXED_DT);
+        background.update(CONFIG.FIXED_DT);
+        effects.updateParticles(CONFIG.FIXED_DT);
+        input.endTick();
+        accumulator -= CONFIG.FIXED_DT;
+        steps += 1;
+      }
     }
-  }
 
-  const alpha = accumulator / CONFIG.FIXED_DT;
-  renderer.render(game, alpha);
-  requestAnimationFrame(frame);
+    const alpha = accumulator / CONFIG.FIXED_DT;
+    renderer.render(game, alpha);
+    requestAnimationFrame(frame);
+  } catch (err) {
+    loopHalted = true;
+    console.error("Game loop halted due to unexpected error:", err);
+  }
 }
 
 requestAnimationFrame(frame);

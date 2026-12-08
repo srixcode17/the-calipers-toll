@@ -10,18 +10,43 @@ const LEVEL1_LAYERS = [
 
 const LEVEL2_BG_PATH = "assets/backgrounds/soot-foundry/Steampunk BG/1.jpeg";
 
-function loadImageSafe(relativePath) {
+function loadImageSafe(relativePath, timeoutMs = 8000) {
   return new Promise((resolve) => {
+    if (typeof Image === "undefined") {
+      resolve({ ok: false, img: null, path: relativePath });
+      return;
+    }
+
     const img = new Image();
     img.decoding = "async";
-    img.onload = () => resolve({ ok: true, img, path: relativePath });
-    img.onerror = () => resolve({ ok: false, img: null, path: relativePath });
+    let settled = false;
+
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve({ ok, img: ok ? img : null, path: relativePath });
+    };
+
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    img.onload = () => finish(img.naturalWidth > 0 && img.naturalHeight > 0);
+    img.onerror = () => finish(false);
     img.src = encodeURI(relativePath);
   });
 }
 
 export function drawCoverImage(ctx, img, x, y, width, height, options = {}) {
-  if (!img || !img.complete || img.naturalWidth === 0 || img.naturalHeight === 0) {
+  if (
+    !ctx ||
+    !img ||
+    !img.complete ||
+    img.naturalWidth === 0 ||
+    img.naturalHeight === 0 ||
+    width <= 0 ||
+    height <= 0
+  ) {
     return false;
   }
 
@@ -55,13 +80,24 @@ export class AssetLoader {
     };
     this.loaded = false;
     this.failedPaths = [];
+    this.totalCount = LEVEL1_LAYERS.length + 1;
+    this.completedCount = 0;
   }
 
   preloadAll() {
+    this.failedPaths = [];
+    this.completedCount = 0;
+
     const l1Promises = LEVEL1_LAYERS.map((layer) =>
-      loadImageSafe(layer.path).then((res) => ({ ...res, depth: layer.depth }))
+      loadImageSafe(layer.path).then((res) => {
+        this.completedCount += 1;
+        return { ...res, depth: layer.depth };
+      })
     );
-    const l2Promise = loadImageSafe(LEVEL2_BG_PATH);
+    const l2Promise = loadImageSafe(LEVEL2_BG_PATH).then((res) => {
+      this.completedCount += 1;
+      return res;
+    });
 
     return Promise.all([Promise.all(l1Promises), l2Promise]).then(([l1Results, l2Result]) => {
       this.assets.backgrounds.level1 = l1Results
