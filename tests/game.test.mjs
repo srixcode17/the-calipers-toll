@@ -229,3 +229,17 @@ test("RhythmSystem stabilizes in safe window and ignores Level 1", () => {
   assert.equal(out2.stabilized, true);
   assert.ok(r2.stabilizePulse > 0);
 });
+
+test("Game populates clear gameOverReason and gameOverTip on crystal shatter", () => {
+  const input = createMockInput();
+  const game = new Game(input);
+  game.startLevel(1);
+  game.balance.crystalPos = 180;
+  game.balance.stability = 0.1;
+  for (let i = 0; i < 10 && game.state === GAME_STATES.PLAYING; i++) {
+    game.update(1 / 60);
+  }
+  assert.equal(game.state, GAME_STATES.GAME_OVER);
+  assert.ok(game.gameOverReason.includes("crystal"));
+  assert.ok(game.gameOverTip.length > 0);
+});

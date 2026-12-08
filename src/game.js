@@ -30,6 +30,8 @@ export class Game {
     this.integrity = CONFIG.INTEGRITY.MAX;
     this.totalScore = 0;
     this.gameOverReason = "";
+    this.gameOverTip = "";
+    this.damageGraceTimer = 0;
     this.parts = [];
     this.spawnTimer = 0;
     this.partCounter = 0;
@@ -45,6 +47,8 @@ export class Game {
     this.level = this.levels[safeIndex];
     this.integrity = CONFIG.INTEGRITY.MAX;
     this.gameOverReason = "";
+    this.gameOverTip = "";
+    this.damageGraceTimer = 0;
     this.parts = [];
     this.spawnTimer = 0.15;
     this.partCounter = 0;
@@ -207,7 +211,14 @@ export class Game {
     }
 
     this.sorting.update(dt);
+    if (this.damageGraceTimer > 0) {
+      this.damageGraceTimer = Math.max(0, this.damageGraceTimer - dt);
+    }
     this.balance.update(dt, this.input, { canDrag: !this.caliper.dragging });
+    if (this.balance.endStopHit && this.balance.canBreak) {
+      this.effects?.addTrauma(0.18);
+      this.audio?.beamCreak();
+    }
     if (Math.abs(this.balance.angularVelocity) > 0.45) {
       this.audio?.beamCreak();
     }
@@ -235,16 +246,20 @@ export class Game {
       this.effects?.addTrauma(CONFIG.FX.DAMPENER_HIT_TRAUMA);
       this.effects?.spawnBurst(CONFIG.BEAM.CENTER_X, CONFIG.BEAM.CENTER_Y, "#D99B52", 16, 200);
     } else if (rhythmOutcome.mistimed) {
-      this.integrity = Math.max(0, this.integrity - CONFIG.RHYTHM.MISTIME_INTEGRITY_PENALTY);
+      if (this.damageGraceTimer <= 0) {
+        this.integrity = Math.max(0, this.integrity - CONFIG.RHYTHM.MISTIME_INTEGRITY_PENALTY);
+        this.damageGraceTimer = 0.25;
+      }
       this.collector.react("startled", 1.3);
       this.audio?.stabilizeMistime();
       this.effects?.addTrauma(CONFIG.FX.MISTIME_TRAUMA);
       if (this.integrity <= 0) {
         this.gameOverReason = "Workshop integrity lost from mistimed dampener stabilization.";
+        this.gameOverTip = "Tip: Press SPACE only when the top-right bar enters the green zone.";
         this.dialogue.trigger("game_over", true);
         this.collector.react("alarmed", 3.0);
         this.audio?.gameOver();
-        this.state = GAME_STATES.GAME_OVER;
+        this._transitionTo(GAME_STATES.GAME_OVER);
         return;
       }
     }
@@ -269,6 +284,7 @@ export class Game {
 
     if (this.balance.shattered) {
       this.gameOverReason = "The fragile crystal payload shattered on the tilting beam!";
+      this.gameOverTip = "Tip: Counter-tilt with A/D (or drag beam) to keep the crystal in the green center.";
       this.dialogue.trigger("game_over", true);
       this.collector.react("alarmed", 3.0);
       this.audio?.crystalShatter();
@@ -282,7 +298,7 @@ export class Game {
         28,
         240
       );
-      this.state = GAME_STATES.GAME_OVER;
+      this._transitionTo(GAME_STATES.GAME_OVER);
       return;
     }
 
@@ -351,10 +367,11 @@ export class Game {
 
           if (this.integrity <= 0) {
             this.gameOverReason = `Too many sorting/measurement faults (${this.sorting.faultCount}).`;
+            this.gameOverTip = "Tip: Hold Shift for fine caliper control and check the green tolerance band.";
             this.dialogue.trigger("game_over", true);
             this.collector.react("alarmed", 3.0);
             this.audio?.gameOver();
-            this.state = GAME_STATES.GAME_OVER;
+            this._transitionTo(GAME_STATES.GAME_OVER);
           }
         }
       }

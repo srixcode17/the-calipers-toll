@@ -71,6 +71,10 @@ export function drawOverlay(ctx, game) {
       WIDTH / 2,
       boxY + 174
     );
+  } else if (game.state === GAME_STATES.GAME_OVER && game.gameOverTip) {
+    ctx.fillStyle = PALETTE.CREAM_TEXT;
+    ctx.font = "13px Courier New, monospace";
+    ctx.fillText(game.gameOverTip, WIDTH / 2, boxY + 174);
   }
 
   ctx.fillStyle = "#A9977A";
