@@ -320,6 +320,22 @@ export function drawBalanceBeam(ctx, game, alpha) {
         ? PALETTE.SMOGGY_AMBER
         : "#7BDFF2";
 
+  // Danger or recovery aura around crystal
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.012);
+  if (bal.inDanger || (bal.canBreak && bal.stability <= 45)) {
+    ctx.fillStyle = bal.stability <= 30
+      ? `rgba(217, 83, 79, ${0.18 + pulse * 0.22})`
+      : `rgba(217, 155, 82, ${0.14 + pulse * 0.16})`;
+    ctx.beginPath();
+    ctx.arc(crystalX, crystalY, 24 + pulse * 5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (bal.stability < 100) {
+    ctx.fillStyle = "rgba(88, 179, 104, 0.14)";
+    ctx.beginPath();
+    ctx.arc(crystalX, crystalY, 22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.fillStyle = crystalColor;
   ctx.beginPath();
   ctx.moveTo(crystalX, crystalY - 18);
@@ -333,13 +349,28 @@ export function drawBalanceBeam(ctx, game, alpha) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  if (bal.stability < 65) {
+  // Inner crystal facet highlight
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(crystalX, crystalY - 13);
+  ctx.lineTo(crystalX - 7, crystalY - 1);
+  ctx.lineTo(crystalX, crystalY + 11);
+  ctx.stroke();
+
+  if (bal.stability < 70) {
     ctx.strokeStyle = PALETTE.PITCH_BLACK;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(crystalX - 4, crystalY - 8);
     ctx.lineTo(crystalX + 2, crystalY + 2);
     ctx.lineTo(crystalX - 3, crystalY + 12);
+    if (bal.stability < 40) {
+      ctx.moveTo(crystalX + 2, crystalY + 2);
+      ctx.lineTo(crystalX + 8, crystalY + 6);
+      ctx.moveTo(crystalX - 4, crystalY - 2);
+      ctx.lineTo(crystalX - 10, crystalY + 2);
+    }
     ctx.stroke();
   }
 
