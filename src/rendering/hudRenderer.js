@@ -45,7 +45,7 @@ export function drawTopHud(ctx, game, alpha) {
   ctx.font = "bold 17px Courier New, monospace";
   ctx.fillText(game.level.name.toUpperCase(), 640, 24);
 
-  const liveScore = (game.totalScore || 0) + game.sorting.score;
+  const liveScore = game.getDisplayScore ? game.getDisplayScore() : (game.totalScore || 0) + game.sorting.score;
   ctx.fillStyle = PALETTE.CREAM_TEXT;
   ctx.font = "bold 14px Courier New, monospace";
   ctx.fillText(

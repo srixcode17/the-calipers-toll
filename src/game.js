@@ -111,6 +111,13 @@ export class Game {
     return this.parts.find((p) => p.state === "inspecting") || null;
   }
 
+  getDisplayScore() {
+    if (this.state === GAME_STATES.LEVEL_COMPLETE || this.state === GAME_STATES.GAME_COMPLETE) {
+      return this.totalScore;
+    }
+    return this.totalScore + this.sorting.score;
+  }
+
   _spawnPart() {
     const categories = this.level.categories;
     const cat = categories[Math.floor(Math.random() * categories.length)];

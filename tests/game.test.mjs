@@ -272,3 +272,15 @@ test("AssetLoader and drawCoverImage handle missing/invalid assets gracefully", 
   assert.equal(loader.completedCount, loader.totalCount);
   assert.ok(Array.isArray(assets.backgrounds.level1));
 });
+
+test("Game.getDisplayScore does not double-count score on LEVEL_COMPLETE", () => {
+  const input = createMockInput();
+  const game = new Game(input);
+  game.startLevel(0);
+  game.sorting.score = 1200;
+  assert.equal(game.getDisplayScore(), 1200);
+
+  game.totalScore += game.sorting.score;
+  game.state = GAME_STATES.LEVEL_COMPLETE;
+  assert.equal(game.getDisplayScore(), 1200);
+});
