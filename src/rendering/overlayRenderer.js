@@ -16,15 +16,24 @@ export function drawOverlay(ctx, game) {
     return;
   }
 
-  const boxW = 700;
-  const boxH = 350;
+  const boxW = 720;
+  const boxH = 370;
   const boxX = (WIDTH - boxW) / 2;
   const boxY = (HEIGHT - boxH) / 2;
 
-  drawBrassPlate(ctx, boxX, boxY, boxW, boxH, PALETTE.TARNISHED_BRASS, "rgba(22, 24, 31, 0.96)");
+  const isFailure = game.state === GAME_STATES.GAME_OVER;
+  const isSuccess = game.state === GAME_STATES.LEVEL_COMPLETE || game.state === GAME_STATES.GAME_COMPLETE;
+  const borderCol = isFailure ? PALETTE.DANGER_RED : isSuccess ? PALETTE.SUCCESS_GREEN : PALETTE.TARNISHED_BRASS;
 
+  drawBrassPlate(ctx, boxX, boxY, boxW, boxH, borderCol, "rgba(22, 24, 31, 0.96)");
+
+  // Level badge at top of modal
   ctx.textAlign = "center";
-  ctx.fillStyle = PALETTE.TARNISHED_BRASS;
+  ctx.fillStyle = "#8DB3C0";
+  ctx.font = "bold 12px Courier New, monospace";
+  ctx.fillText(game.level.name.toUpperCase(), WIDTH / 2, boxY + 32);
+
+  ctx.fillStyle = borderCol;
   ctx.font = "bold 28px Courier New, monospace";
 
   let title = "";
@@ -33,9 +42,9 @@ export function drawOverlay(ctx, game) {
 
   switch (game.state) {
     case GAME_STATES.PAUSED:
-      title = "PAUSED";
-      body = "Press ESC to Resume or R to Restart Level.";
-      actionText = "Click or press ESC to Resume";
+      title = "WORKSHOP PAUSED";
+      body = `Sorted: ${game.sorting.sortedCount}/${game.level.quota}  •  Score: ${(game.totalScore || 0) + game.sorting.score}  •  Integrity: ${Math.round(game.integrity)}%`;
+      actionText = "Click or press ESC to Resume  |  R to Restart";
       break;
     case GAME_STATES.LEVEL_COMPLETE:
       title = "LEVEL COMPLETE";
@@ -57,11 +66,15 @@ export function drawOverlay(ctx, game) {
       break;
   }
 
-  ctx.fillText(title, WIDTH / 2, boxY + 84);
+  ctx.fillText(title, WIDTH / 2, boxY + 76);
 
   ctx.fillStyle = PALETTE.CREAM_TEXT;
   ctx.font = "15px Courier New, monospace";
-  ctx.fillText(body, WIDTH / 2, boxY + 144);
+  let by = boxY + 118;
+  for (const line of wrapText(ctx, body, boxW - 72).slice(0, 2)) {
+    ctx.fillText(line, WIDTH / 2, by);
+    by += 22;
+  }
 
   if (game.state === GAME_STATES.LEVEL_COMPLETE) {
     ctx.fillStyle = PALETTE.SUCCESS_GREEN;
@@ -69,21 +82,36 @@ export function drawOverlay(ctx, game) {
     ctx.fillText(
       `Score: ${game.totalScore}  |  Best Streak: ${game.sorting.bestStreak}  |  Faults: ${game.sorting.faultCount}  |  Integrity: ${Math.round(game.integrity)}%`,
       WIDTH / 2,
-      boxY + 174
+      boxY + 172
     );
   } else if (game.state === GAME_STATES.GAME_OVER && game.gameOverTip) {
-    ctx.fillStyle = PALETTE.CREAM_TEXT;
+    ctx.fillStyle = PALETTE.SMOGGY_AMBER;
     ctx.font = "13px Courier New, monospace";
-    ctx.fillText(game.gameOverTip, WIDTH / 2, boxY + 174);
+    ctx.fillText(game.gameOverTip, WIDTH / 2, boxY + 172);
   }
 
   ctx.fillStyle = "#A9977A";
   ctx.font = "italic 13px Courier New, monospace";
-  ctx.fillText(`"${game.dialogue.currentLine}"`, WIDTH / 2, boxY + 210);
+  let qy = boxY + 214;
+  for (const qline of wrapText(ctx, `"${game.dialogue.currentLine}"`, boxW - 88).slice(0, 2)) {
+    ctx.fillText(qline, WIDTH / 2, qy);
+    qy += 18;
+  }
 
-  ctx.fillStyle = PALETTE.SMOGGY_AMBER;
-  ctx.font = "bold 16px Courier New, monospace";
-  ctx.fillText(actionText, WIDTH / 2, boxY + 266);
+  // Action callout bar
+  const btnW = 480;
+  const btnH = 38;
+  const btnX = WIDTH / 2 - btnW / 2;
+  const btnY = boxY + 292;
+  ctx.fillStyle = "rgba(12, 14, 19, 0.9)";
+  ctx.fillRect(btnX, btnY, btnW, btnH);
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(btnX, btnY, btnW, btnH);
+
+  ctx.fillStyle = PALETTE.CREAM_TEXT;
+  ctx.font = "bold 15px Courier New, monospace";
+  ctx.fillText(actionText, WIDTH / 2, btnY + 24);
 }
 
 export function drawLevelIntroOverlay(ctx, game) {
