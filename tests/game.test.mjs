@@ -7,6 +7,7 @@ import { SortingSystem } from "../src/systems/sorting.js";
 import { BalanceSystem } from "../src/systems/balance.js";
 import { RhythmSystem } from "../src/systems/rhythm.js";
 import { InputSystem } from "../src/systems/input.js";
+import { AudioManager } from "../src/audio/audioManager.js";
 import { LEVEL_1 } from "../src/levels/level1.js";
 import { LEVEL_2 } from "../src/levels/level2.js";
 
@@ -253,4 +254,11 @@ test("InputSystem maps accessibility aliases (KeyP, Numpad1-3, NumpadEnter)", ()
   assert.equal(mapKey("Numpad2"), "chute_2");
   assert.equal(mapKey("Numpad3"), "chute_3");
   assert.equal(mapKey("NumpadEnter"), "confirm");
+});
+
+test("AudioManager toggles mute safely without browser AudioContext", () => {
+  const audio = new AudioManager();
+  assert.equal(audio.muted, false);
+  assert.equal(audio.toggleMute(), true);
+  assert.equal(audio.setMuted(false), false);
 });

@@ -22,12 +22,19 @@ const renderer = new GreyboxRenderer(ctx, { background, effects, audio });
 // Preload downloaded backgrounds asynchronously without blocking gameplay
 assetLoader.preloadAll();
 
-// Unlock Web Audio on first user gesture
+// Unlock Web Audio on first user gesture and suspend when tab is hidden
 const unlockAudio = () => {
   audio.unlock();
 };
 window.addEventListener("keydown", unlockAudio, { once: true });
-canvas.addEventListener("mousedown", unlockAudio, { once: true });
+canvas.addEventListener("pointerdown", unlockAudio, { once: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    audio.suspend();
+  } else {
+    audio.resume();
+  }
+});
 
 let lastTime = performance.now();
 let accumulator = 0;

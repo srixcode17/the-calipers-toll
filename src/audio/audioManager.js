@@ -22,7 +22,8 @@ export class AudioManager {
       return;
     }
 
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const AudioCtx =
+      typeof window !== "undefined" ? window.AudioContext || window.webkitAudioContext : null;
     if (!AudioCtx) return;
 
     try {
@@ -45,17 +46,38 @@ export class AudioManager {
     }
   }
 
-  toggleMute() {
-    this.muted = !this.muted;
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    if (!this.muted && !this.ctx) {
+      this.unlock();
+    }
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.7, this.ctx.currentTime);
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.7, this.ctx.currentTime, 0.015);
     }
     try {
-      localStorage.setItem("calipers_toll_muted", String(this.muted));
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("calipers_toll_muted", String(this.muted));
+      }
     } catch {
       // Ignore storage restrictions
     }
     return this.muted;
+  }
+
+  toggleMute() {
+    return this.setMuted(!this.muted);
+  }
+
+  suspend() {
+    if (this.ctx && this.ctx.state === "running") {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resume() {
+    if (this.ctx && this.ctx.state === "suspended" && !this.muted) {
+      this.ctx.resume().catch(() => {});
+    }
   }
 
   _canPlay(key, minIntervalSec) {
