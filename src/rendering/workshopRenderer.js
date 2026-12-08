@@ -232,10 +232,18 @@ export function drawSortingChutes(ctx, game) {
 
   if (game.sorting.lastFeedback) {
     const fb = game.sorting.lastFeedback;
+    const prefix = fb.ok ? "[OK]" : "[FAULT]";
+    const text = `${prefix} ${fb.message}`;
+    ctx.font = "bold 14px Courier New, monospace";
+    const tw = Math.min(620, ctx.measureText(text).width + 28);
+    ctx.fillStyle = "rgba(13, 13, 15, 0.9)";
+    ctx.fillRect(640 - tw / 2, 469, tw, 24);
+    ctx.strokeStyle = fb.ok ? PALETTE.SUCCESS_GREEN : PALETTE.DANGER_RED;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(640 - tw / 2, 469, tw, 24);
     ctx.textAlign = "center";
-    ctx.font = "bold 15px Courier New, monospace";
     ctx.fillStyle = fb.ok ? PALETTE.SUCCESS_GREEN : PALETTE.DANGER_RED;
-    ctx.fillText(fb.message, 640, 486);
+    ctx.fillText(text, 640, 486);
   }
 }
 

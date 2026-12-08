@@ -165,13 +165,27 @@ export function drawReadoutPanel(ctx, game) {
     ctx.fillText(`Jaw Offset   : ${deltaText}`, panelX + 16, panelY + 112);
     ctx.fillText(`Accuracy     : ${evalResult.accuracy}%`, panelX + 16, panelY + 140);
 
+    // Tolerance proximity meter
+    const meterX = panelX + 16;
+    const meterY = panelY + 148;
+    const meterW = panelW - 32;
+    const meterH = 8;
+    ctx.fillStyle = "#0B0C0F";
+    ctx.fillRect(meterX, meterY, meterW, meterH);
     ctx.fillStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.SMOGGY_AMBER;
-    ctx.font = "bold 15px Courier New, monospace";
-    const hint = evalResult.signedDelta < 0 ? "WIDEN (W)" : "NARROW (S)";
+    ctx.fillRect(meterX + 1, meterY + 1, (meterW - 2) * evalResult.proximity, meterH - 2);
+
+    ctx.fillStyle = evalResult.inTolerance ? PALETTE.SUCCESS_GREEN : PALETTE.SMOGGY_AMBER;
+    ctx.font = "bold 14px Courier New, monospace";
+    const hint = evalResult.signedDelta < 0 ? "TOO NARROW — WIDEN (W)" : "TOO WIDE — NARROW (S)";
     ctx.fillText(
-      evalResult.inTolerance ? "STATUS: IN TOLERANCE [SORT NOW]" : `STATUS: ${hint}`,
+      evalResult.isExact
+        ? "[EXACT] PERFECT MATCH [SORT]"
+        : evalResult.inTolerance
+          ? "[OK] IN TOLERANCE [SORT NOW]"
+          : `[!] ${hint}`,
       panelX + 16,
-      panelY + 174
+      panelY + 178
     );
   } else {
     ctx.fillStyle = "#8B93A0";

@@ -92,6 +92,8 @@ export class SortingSystem {
     chute.flashOk = success;
     this.lastFeedback = {
       ok: success,
+      measurementOk,
+      categoryOk,
       message: reason,
       timer: CONFIG.CHUTES.FEEDBACK_DURATION,
       chuteId: chute.id
