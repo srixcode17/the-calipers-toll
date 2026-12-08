@@ -19,6 +19,7 @@ export class BalanceSystem {
     this.shattered = false;
     this.inDanger = false;
     this.damageFlashTimer = 0;
+    this.endStopHit = false;
 
     this.dragging = false;
     this.gravityScale = 240;
@@ -37,6 +38,7 @@ export class BalanceSystem {
     this.shattered = false;
     this.inDanger = false;
     this.damageFlashTimer = 0;
+    this.endStopHit = false;
     this.dragging = false;
 
     this.gravityScale = levelConfig.beamGravity ?? 240;
@@ -74,6 +76,7 @@ export class BalanceSystem {
 
   update(dt, input, { canDrag = true } = {}) {
     if (this.shattered) return;
+    this.endStopHit = false;
 
     if (this.damageFlashTimer > 0) {
       this.damageFlashTimer = Math.max(0, this.damageFlashTimer - dt);
@@ -119,7 +122,8 @@ export class BalanceSystem {
       this.dragging = false;
     }
 
-    // Gentle restoring spring + angular damping
+    // Gentle restoring spring, crystal weight torque, and angular damping
+    this.angularVelocity += this.crystalPos * CONFIG.BEAM.CRYSTAL_TORQUE_FACTOR * dt;
     this.angularVelocity -= this.angle * CONFIG.BEAM.RESTORE_SPRING * dt;
     this.angularVelocity *= Math.exp(-CONFIG.BEAM.ANGLE_DAMPING * dt);
 
@@ -143,6 +147,7 @@ export class BalanceSystem {
     if (this.crystalPos > limit) {
       this.crystalPos = limit;
       this.crystalVel = -Math.abs(this.crystalVel) * CONFIG.BEAM.CRYSTAL_BOUNCE_RESTITUTION;
+      this.endStopHit = true;
       if (this.canBreak) {
         this.stability = Math.max(0, this.stability - CONFIG.BEAM.END_STOP_STABILITY_PENALTY);
         this.damageFlashTimer = 0.2;
@@ -150,6 +155,7 @@ export class BalanceSystem {
     } else if (this.crystalPos < -limit) {
       this.crystalPos = -limit;
       this.crystalVel = Math.abs(this.crystalVel) * CONFIG.BEAM.CRYSTAL_BOUNCE_RESTITUTION;
+      this.endStopHit = true;
       if (this.canBreak) {
         this.stability = Math.max(0, this.stability - CONFIG.BEAM.END_STOP_STABILITY_PENALTY);
         this.damageFlashTimer = 0.2;

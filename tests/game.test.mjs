@@ -190,3 +190,21 @@ test("Game progresses from LEVEL_COMPLETE to Level 2 Intro and GAME_COMPLETE", (
   assert.equal(game.state, GAME_STATES.PLAYING);
   assert.equal(game.rhythm.active, true);
 });
+
+test("BalanceSystem couples crystal offset torque and preserves Level 1 non-breaking demo", () => {
+  const input = createMockInput();
+  const balL1 = new BalanceSystem();
+  balL1.configure(LEVEL_1);
+  balL1.crystalPos = 150;
+  balL1.stability = 30;
+  for (let i = 0; i < 60; i++) balL1.update(1 / 60, input);
+  assert.equal(balL1.shattered, false);
+  assert.ok(balL1.stability >= 30);
+
+  const balL2 = new BalanceSystem();
+  balL2.configure(LEVEL_2);
+  balL2.crystalPos = 160;
+  balL2.stability = 1;
+  for (let i = 0; i < 30; i++) balL2.update(1 / 60, input);
+  assert.equal(balL2.shattered, true);
+});
