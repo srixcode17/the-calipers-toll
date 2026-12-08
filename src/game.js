@@ -339,7 +339,7 @@ export class Game {
           this.integrity = Math.min(CONFIG.INTEGRITY.MAX, this.integrity + CONFIG.INTEGRITY.CORRECT_BONUS);
           this.dialogue.trigger("correct_sort");
           this.collector.react("pleased", 1.4);
-          this.audio?.sortSuccess();
+          this.audio?.sortSuccess(this.sorting.streak, this.currentEvaluation.isExact);
           this.effects?.spawnBurst(chosenChute.x, chosenChute.y, "#58B368", 14, 175);
           this.effects?.addTrauma(CONFIG.FX.SORT_TRAUMA);
           this.effects?.triggerHitStop(CONFIG.FX.SORT_HIT_STOP);
