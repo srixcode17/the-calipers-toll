@@ -41,12 +41,22 @@ let accumulator = 0;
 
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = CONFIG.WIDTH * dpr;
-  canvas.height = CONFIG.HEIGHT * dpr;
+  const targetW = Math.round(CONFIG.WIDTH * dpr);
+  const targetH = Math.round(CONFIG.HEIGHT * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
 window.addEventListener("resize", resizeCanvas);
+if (typeof ResizeObserver !== "undefined") {
+  const shell = document.getElementById("game-shell") || canvas.parentElement;
+  if (shell) {
+    new ResizeObserver(resizeCanvas).observe(shell);
+  }
+}
 resizeCanvas();
 
 function frame(now) {

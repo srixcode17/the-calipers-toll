@@ -100,9 +100,13 @@ export class InputSystem {
 
   _updateMousePos(e) {
     const rect = this.canvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    this.mouse.x = ((e.clientX - rect.left) / rect.width) * this.virtualWidth;
-    this.mouse.y = ((e.clientY - rect.top) / rect.height) * this.virtualHeight;
+    const contentW = this.canvas.clientWidth || rect.width;
+    const contentH = this.canvas.clientHeight || rect.height;
+    if (contentW === 0 || contentH === 0) return;
+    const offsetX = e.clientX - rect.left - (this.canvas.clientLeft || 0);
+    const offsetY = e.clientY - rect.top - (this.canvas.clientTop || 0);
+    this.mouse.x = Math.max(0, Math.min(this.virtualWidth, (offsetX / contentW) * this.virtualWidth));
+    this.mouse.y = Math.max(0, Math.min(this.virtualHeight, (offsetY / contentH) * this.virtualHeight));
   }
 
   _handleMouseMove(e) {
