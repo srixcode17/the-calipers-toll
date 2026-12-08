@@ -39,7 +39,11 @@ export class Part {
     const dy = this.targetY - this.y;
     const dist = Math.hypot(dx, dy);
 
-    if (dist <= this.moveSpeed * dt) {
+    // Smooth ease-out deceleration as part arrives on inspection stage
+    const effectiveSpeed =
+      this.state === "entering" ? Math.max(140, Math.min(this.moveSpeed, dist * 5.2)) : this.moveSpeed;
+
+    if (dist <= effectiveSpeed * dt || dist <= 0.75) {
       this.x = this.targetX;
       this.y = this.targetY;
       if (this.state === "entering") {
@@ -52,8 +56,8 @@ export class Part {
 
     const nx = dx / dist;
     const ny = dy / dist;
-    this.x += nx * this.moveSpeed * dt;
-    this.y += ny * this.moveSpeed * dt;
+    this.x += nx * effectiveSpeed * dt;
+    this.y += ny * effectiveSpeed * dt;
   }
 
   getInterpolatedPos(alpha) {

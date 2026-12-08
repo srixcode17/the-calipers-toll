@@ -44,7 +44,13 @@ export class Collector {
 
   draw(ctx) {
     const bob = Math.sin(this.time * 2.2) * 2.5 - Math.sin(this.bounce * Math.PI) * 7;
-    const sway = Math.sin(this.time * 1.4) * 0.03;
+    const moodTilt =
+      this.mood === "alarmed" || this.mood === "startled"
+        ? -0.06
+        : this.mood === "proud" || this.mood === "pleased"
+          ? 0.04
+          : 0;
+    const sway = Math.sin(this.time * 1.4) * 0.03 + moodTilt;
 
     ctx.save();
     ctx.translate(this.x, this.y + bob);
